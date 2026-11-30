@@ -1,8 +1,7 @@
-const CACHE_NAME = 'timecard-v38';
+const CACHE_NAME = 'timecard-v37';
 const ASSETS = [
     './',
     './index.html',
-    './obsidian-glass.css',
     './manifest.json',
     './pet.css',
     './pet-parts.js',

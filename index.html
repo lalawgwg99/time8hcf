@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-TW" data-zen-theme="obsidian-glass">
+<html lang="zh-TW">
 
 <head>
     <meta charset="UTF-8">
@@ -4767,7 +4767,6 @@
     .xmas-holly-r { right: 8px; }
     html[data-zen-theme="christmas"] .xmas-holly { display: block; }
     </style>
-    <link rel="stylesheet" href="obsidian-glass.css">
 </head>
 
 <body style="min-height:100vh; background:var(--bg); overflow-x:hidden;">
@@ -5928,26 +5927,6 @@
                 <div class="editorial-label" style="margin-bottom:8px; padding:0 2px;">介面色彩主題</div>
                 <div style="display:flex; flex-direction:column; gap:8px;">
                     
-                    <!-- 0. 曜石液態玻璃 · Bento 戰情室 (提案 A) -->
-                    <div class="theme-card-option" id="themeOpt_obsidian-glass" onclick="selectZenTheme('obsidian-glass')">
-                        <div style="display:flex; align-items:center; gap:12px;">
-                            <div class="theme-palette-preview" style="background:linear-gradient(135deg,#0E0E12,#1D1C22); border:1px solid rgba(235,200,140,0.45);">
-                                <span style="background:#F2D69E;"></span>
-                                <span style="background:#8FC99A;"></span>
-                            </div>
-                            <div>
-                                <div style="display:flex; align-items:center; gap:6px; font-size:14px; font-weight:600; color:var(--label);">
-                                    <span>曜石液態玻璃</span>
-                                    <span style="font-size:9.5px; font-weight:700; padding:1px 6px; border-radius:999px; background:rgba(229,185,115,0.2); color:#E5B973; letter-spacing:0.04em;">BENTO</span>
-                                </div>
-                                <div style="font-size:11.5px; color:var(--label-tertiary);">液態毛玻璃 · 香檳金 Bento 戰情室</div>
-                            </div>
-                        </div>
-                        <div class="theme-check-icon" id="themeCheck_obsidian-glass">
-                            <i class="fas fa-check"></i>
-                        </div>
-                    </div>
-
                     <!-- 1. 經典素白 -->
                     <div class="theme-card-option" id="themeOpt_alabaster" onclick="selectZenTheme('alabaster')">
                         <div style="display:flex; align-items:center; gap:12px;">
@@ -13922,15 +13901,6 @@
 
         // ===== ZEN THEME CONTROLLER (Apple 禪意主題色彩切換) =====
         const ZEN_THEMES = {
-            'obsidian-glass': {
-                name: '曜石液態玻璃',
-                ringWarm1: '#F7E4BA',
-                ringWarm2: '#B98E4F',
-                ringGreen1: '#9AC295',
-                ringGreen2: '#5D9E64',
-                ringPurple1: '#D2B5F0',
-                ringPurple2: '#9E7AB2'
-            },
             alabaster: {
                 name: '和風暖白',
                 ringWarm1: '#D4B688',
@@ -14016,7 +13986,7 @@
 
             updateModalAvatarDisplay(_tempAvatarPhoto, profile.name || 'TIME 8');
 
-            const currentTheme = appSettings.zenTheme || 'obsidian-glass';
+            const currentTheme = appSettings.zenTheme || 'christmas';
             updateThemePickerUI(currentTheme);
 
             const modal = document.getElementById('userProfileModal');
@@ -14169,7 +14139,7 @@
             if ('vibrate' in navigator) navigator.vibrate(10);
             playSingleClickSound("G4");
 
-            const currentTheme = appSettings.zenTheme || 'obsidian-glass';
+            const currentTheme = appSettings.zenTheme || 'christmas';
             updateThemePickerUI(currentTheme);
 
             const modal = document.getElementById('themePickerModal');
@@ -14200,7 +14170,7 @@
         }
 
         function applyZenTheme(themeKey) {
-            const theme = ZEN_THEMES[themeKey] || ZEN_THEMES['obsidian-glass'];
+            const theme = ZEN_THEMES[themeKey] || ZEN_THEMES.christmas;
             document.documentElement.setAttribute('data-zen-theme', themeKey);
 
             // Update SVG Gradient stops
@@ -14227,7 +14197,7 @@
         }
 
         function updateThemePickerUI(activeThemeKey) {
-            Object.keys(ZEN_THEMES).forEach(k => {
+            ['alabaster', 'obsidian', 'sage', 'twilight', 'christmas'].forEach(k => {
                 const card = document.getElementById(`themeOpt_${k}`);
                 if (card) {
                     if (k === activeThemeKey) {
@@ -14416,16 +14386,16 @@
                 }
             }
             if (!appSettings.targetHours) appSettings.targetHours = 8;
-            // v3.0 曜石液態玻璃 Bento 戰情室預設（marker 防重複；用戶手動換回後不再強制）
+            // v2.12.27 聖誕全員預設：一次性把所有人切到 christmas（marker 防重複；用戶手動換回後不再強制）
             try {
-                if (!localStorage.getItem('time8-obsidian-glass-v3-default')) {
-                    appSettings.zenTheme = 'obsidian-glass';
+                if (!localStorage.getItem('time8-xmas-2026-default')) {
+                    appSettings.zenTheme = 'christmas';
                     localStorage.setItem('appSettings', JSON.stringify(appSettings));
-                    localStorage.setItem('time8-obsidian-glass-v3-default', '1');
+                    localStorage.setItem('time8-xmas-2026-default', '1');
                 }
             } catch (e) {}
-            if (!appSettings.zenTheme) appSettings.zenTheme = 'obsidian-glass';
-            applyZenTheme(appSettings.zenTheme || 'obsidian-glass');
+            if (!appSettings.zenTheme) appSettings.zenTheme = 'christmas';
+            applyZenTheme(appSettings.zenTheme || 'christmas');
 
             // 1. 讀取並整合所有歷史儲存來源 (包含 timecardHistory 與舊版相容資料)
             let history = {};
