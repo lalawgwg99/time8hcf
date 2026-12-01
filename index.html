@@ -10944,11 +10944,13 @@
            的回應寫進 cachedWeather（shape 不同，詳情頁會顯示 undefined）。 */
         const T8_AUTO_LOCATE_DAY_KEY = 'time8-auto-locate-day-v1';
         const T8_WEATHER_CITY_KEY = 'time8-weather-city-v1';
-        /* 對照 functions/api/realtime.js 的 CITIES 表（15 縣市，客戶端算最近城市，不新增外部 API） */
+        /* 對照 functions/api/realtime.js 的 CITIES 表（20 縣市，客戶端算最近城市，不新增外部 API；v2.12.44 補苗栗／彰化／南投／雲林／屏東） */
         const T8_CITY_COORDS = {
             '台北': [25.03, 121.56], '新北': [25.01, 121.46], '桃園': [24.99, 121.30],
-            '新竹': [24.80, 120.97], '台中': [24.14, 120.68], '嘉義': [23.48, 120.45],
-            '台南': [22.99, 120.21], '高雄': [22.62, 120.31], '基隆': [25.13, 121.74],
+            '新竹': [24.80, 120.97], '苗栗': [24.56, 120.82], '台中': [24.14, 120.68],
+            '彰化': [24.08, 120.54], '南投': [23.91, 120.69], '雲林': [23.71, 120.54],
+            '嘉義': [23.48, 120.45], '台南': [22.99, 120.21], '高雄': [22.62, 120.31],
+            '屏東': [22.68, 120.49], '基隆': [25.13, 121.74],
             '宜蘭': [24.75, 121.75], '花蓮': [23.97, 121.60], '台東': [22.75, 121.15],
             '澎湖': [23.57, 119.58], '金門': [24.44, 118.38], '馬祖': [26.16, 119.95]
         };
@@ -17309,7 +17311,8 @@
         function parseFacts(text) {
             var out = [];
             (text || '').split('\n').forEach(function (line) {
-                var m = line.match(/^FACT:\s*(.+)$/);
+                /* v2.12.44：容錯模型格式漂移——全形冒號、條列符號、小寫 fact 都收（舊版漏收＝萃取白做） */
+                var m = line.match(/^\s*(?:[-*•]\s*)?FACT\s*[:：]\s*(.+)$/i);
                 if (!m) return;
                 var f = m[1].trim();
                 if (f.length >= 3 && f.length <= 80) out.push(f);
@@ -17398,13 +17401,30 @@
         }
 
         /* ---- 即時查詢意圖偵測＋事實格式化（v2.12：先抓事實再問模型，絕不編） ---- */
-        var RT_CITIES = ['台北', '新北', '桃園', '新竹', '台中', '嘉義', '台南', '高雄', '基隆', '宜蘭', '花蓮', '台東', '澎湖', '金門', '馬祖'];
-        function extractCity(text) {
+        /* v2.12.44：補苗栗／彰化／南投／雲林／屏東＋連江別名（舊版問屏東天氣會默默回高雄）；臺→台正規化（臺北／臺東也認得） */
+        var RT_CITIES = ['台北', '新北', '桃園', '新竹', '苗栗', '台中', '彰化', '南投', '雲林', '嘉義', '台南', '高雄', '屏東', '基隆', '宜蘭', '花蓮', '台東', '澎湖', '金門', '馬祖', '連江'];
+        function cityNamedIn(text) {
+            var t = String(text || '').replace(/臺/g, '台');
             for (var i = 0; i < RT_CITIES.length; i++) {
-                if (text.indexOf(RT_CITIES[i]) !== -1) return RT_CITIES[i];
+                if (t.indexOf(RT_CITIES[i]) !== -1) return RT_CITIES[i];
             }
+            return null;
+        }
+        function extractCity(text) {
+            var named = cityNamedIn(text);
+            if (named) return named;
             /* 沒指名城市：用自動定位存的城市，沒存過才回高雄（v2.12.16） */
             return (typeof t8StoredWeatherCity === 'function') ? t8StoredWeatherCity() : '高雄';
+        }
+        /* v2.12.44 天氣意圖：補幾度／會熱／冷不冷／帶傘／颱風（舊版「今天幾度」查不到事實、模型只能瞎答）；
+           家電句擋掉（舊版「冷氣會冷嗎」誤觸發天氣查詢、事實餵錯邊）；幾度要帶今天／明天／外面或指名城市才算天氣（冰箱幾度不觸發） */
+        function detectWeather(text) {
+            var t = String(text || '').replace(/臺/g, '台');
+            if (/天氣|下雨|氣溫|颱風|下雪|帶傘|雨大/.test(t)) return true;
+            if (/冷氣|冰箱|空調|冷凍|冷藏|暖氣/.test(t)) return false;
+            if (/會冷|會熱|冷不冷|熱不熱|冷嗎|熱嗎/.test(t)) return true;
+            if (/幾度/.test(t) && (/今天|明天|外面|室外/.test(t) || cityNamedIn(t))) return true;
+            return false;
         }
         function extractNewsQuery(text) {
             var q = text.replace(/新聞|頭條|今天|最新|消息|發生|什麼事|有|什麼|請問|幫我|查|一下|的|嗎|？|\?|！|!/g, '').trim();
@@ -17416,7 +17436,7 @@
             if (kind === 'fx') return { kind: 'fx', fx: extractFx(text) };
             if (kind === 'twstock') { var tws = extractTwstock(text); return tws ? { kind: 'twstock', symbol: tws.symbol } : null; }
             if (/新聞|頭條|今天發生|最新消息|發生什麼事/.test(text)) return { kind: 'news', q: extractNewsQuery(text) };
-            if (/天氣|下雨|氣溫|會冷嗎|明天天氣/.test(text)) return { kind: 'weather', city: extractCity(text) };
+            if (detectWeather(text)) return { kind: 'weather', city: extractCity(text) };
             var fxd = detectFx(text);
             if (fxd) return { kind: 'fx', fx: fxd };
             var twd = detectTwstock(text);
@@ -17461,10 +17481,52 @@
             { code: 'KRW', names: ['韓元', '韓幣'] },
             { code: 'SGD', names: ['新幣', '新加坡幣'] },
             { code: 'CAD', names: ['加幣', '加元'] },
-            { code: 'THB', names: ['泰銖'] },
+            { code: 'THB', names: ['泰銖', '泰幣'] },
             { code: 'TWD', names: ['台幣', '新台幣'] }
         ];
         var FX_CODE_NAMES = { USD: '美元', JPY: '日圓', EUR: '歐元', CNY: '人民幣', GBP: '英鎊', HKD: '港幣', AUD: '澳幣', KRW: '韓元', SGD: '新加坡幣', CAD: '加幣', THB: '泰銖', TWD: '台幣' };
+        /* v2.12.44：貨幣代碼（JPY／jpy）也認得（舊版「100 JPY 等於多少 TWD」誤算成美金）；
+           金額跳過年份／日期數字（舊版「2026年美元匯率」把 2026 當金額）；中文金額（一萬日圓／一百美金）也認得 */
+        function cnAmountToInt(s) {
+            var D = { '一': 1, '二': 2, '兩': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
+            var U = { '十': 10, '百': 100, '千': 1000, '萬': 10000 };
+            var total = 0, section = 0, num = null, lastUnit = 0;
+            for (var i = 0; i < s.length; i++) {
+                var ch = s[i];
+                if (D[ch] != null) { num = D[ch]; continue; }
+                if (U[ch] === 10000) { total += (section + (num || 0)) * 10000; section = 0; num = null; lastUnit = 10000; continue; }
+                if (U[ch]) { section += (num == null ? 1 : num) * U[ch]; num = null; lastUnit = U[ch]; }
+            }
+            /* 口語尾數：一萬五＝15000、一千五＝1500（尾巴裸數字吃上一個單位的下一級） */
+            if (num != null) section += (lastUnit >= 100 ? num * (lastUnit / 10) : num);
+            return total + section;
+        }
+        function extractFxAmount(text) {
+            var cands = [], re = /([\d,]+(?:\.\d+)?)/g, m;
+            while ((m = re.exec(text)) !== null) {
+                var before = text.slice(0, m.index).replace(/\s+$/, '');
+                var after = text.slice(m.index + m[0].length).replace(/^\s+/, '');
+                var v = parseFloat(m[1].replace(/,/g, ''));
+                if (!isFinite(v) || v <= 0) continue;
+                if (before.endsWith('/') || after.startsWith('/')) continue; /* 日期的一部分 */
+                if (/^[年月日點]/.test(after)) continue; /* 年份／日期／時間的一部分 */
+                cands.push({ v: v, raw: m[1] });
+            }
+            /* 年份形狀（1900～2099 整數）後面還有真金額時，年份讓位 */
+            while (cands.length > 1 && /^[0-9]{4}$/.test(cands[0].raw) && cands[0].v >= 1900 && cands[0].v <= 2099) cands.shift();
+            if (cands.length) return cands[0].v;
+            var cnRe = /[一二兩三四五六七八九十百千萬]+/g;
+            while ((m = cnRe.exec(text)) !== null) {
+                var rest = text.slice(m.index + m[0].length, m.index + m[0].length + 8);
+                if (/^[年月點天週]/.test(rest) || /^日(?![圓幣])/.test(rest)) continue; /* 日圓／日幣的日不是日期 */
+                var nearCurrency = FX_CURRENCIES.some(function (c) { return c.names.some(function (n) { return rest.indexOf(n) !== -1; }); })
+                    || /\b(USD|JPY|EUR|CNY|GBP|HKD|AUD|KRW|SGD|CAD|THB|TWD)\b/i.test(rest) || /^[元塊]/.test(rest);
+                if (!/[萬千百]$/.test(m[0]) && !nearCurrency) continue;
+                var cv = cnAmountToInt(m[0]);
+                if (cv > 0) return cv;
+            }
+            return 1;
+        }
         function extractFx(text) {
             var found = [];
             FX_CURRENCIES.forEach(function (c) {
@@ -17473,10 +17535,10 @@
                     if (i !== -1) found.push({ code: c.code, i: i });
                 });
             });
+            var codeRe = /\b(USD|JPY|EUR|CNY|GBP|HKD|AUD|KRW|SGD|CAD|THB|TWD)\b/gi, cm;
+            while ((cm = codeRe.exec(text)) !== null) found.push({ code: cm[1].toUpperCase(), i: cm.index });
             found.sort(function (a, b) { return a.i - b.i; });
-            var amount = 1;
-            var am = text.match(/([\d,]+(?:\.\d+)?)/);
-            if (am) { var v = parseFloat(am[1].replace(/,/g, '')); if (isFinite(v) && v > 0) amount = v; }
+            var amount = extractFxAmount(text);
             if (!found.length) return { base: 'USD', target: 'TWD', amount: amount };
             var first = found[0].code, other = null;
             for (var i = 1; i < found.length; i++) { if (found[i].code !== first) { other = found[i].code; break; } }
@@ -17484,7 +17546,8 @@
             return { base: first, target: other, amount: amount };
         }
         function detectFx(text) {
-            if (/匯率|換算|換多少|等於多少|兌換|美金|美元|日圓|日幣|歐元|人民幣|英鎊|港幣|澳幣|韓元|新幣|加幣|泰銖|台幣/.test(text)) return extractFx(text);
+            if (/匯率|換算|換多少|等於多少|兌換|美金|美元|日圓|日幣|歐元|人民幣|英鎊|港幣|澳幣|韓元|新幣|加幣|泰銖|泰幣|台幣/.test(text)) return extractFx(text);
+            if (/\b(USD|JPY|EUR|CNY|GBP|HKD|AUD|KRW|SGD|CAD|THB|TWD)\b/i.test(text)) return extractFx(text);
             return null;
         }
         function fmtNum(n, digits) {
@@ -17524,31 +17587,59 @@
             { code: '2882', names: ['國泰金'] },
             { code: '1301', names: ['台塑'] },
             { code: '3008', names: ['大立光'] },
-            { code: '2303', names: ['聯電'] }
+            { code: '2303', names: ['聯電'] },
+            /* v2.12.44 補常見具名股票（代號已逐一用證交所 STOCK_DAY 核實名稱） */
+            { code: '0056', names: ['元大高股息'] },
+            { code: '00878', names: ['國泰永續高股息'] },
+            { code: '2891', names: ['中信金'] },
+            { code: '2886', names: ['兆豐金'] },
+            { code: '1101', names: ['台泥'] },
+            { code: '1216', names: ['統一'] },
+            { code: '2357', names: ['華碩'] },
+            { code: '3231', names: ['緯創'] },
+            { code: '3034', names: ['聯詠'] },
+            { code: '6505', names: ['台塑化'] },
+            { code: '2609', names: ['陽明'] },
+            { code: '2618', names: ['長榮航'] },
+            { code: '2610', names: ['華航'] },
+            { code: '2301', names: ['光寶科'] },
+            { code: '2376', names: ['技嘉'] },
+            { code: '3711', names: ['日月光投控', '日月光'] },
+            { code: '2207', names: ['和泰車'] }
         ];
         function extractTwstock(text) {
+            var t = String(text || '').replace(/臺/g, '台');
             var best = null, bestLen = 0;
             TW_STOCKS.forEach(function (s) {
                 s.names.forEach(function (n) {
-                    if (n.length > bestLen && text.indexOf(n) !== -1) { best = s; bestLen = n.length; }
+                    if (n.length > bestLen && t.indexOf(n) !== -1) { best = s; bestLen = n.length; }
                 });
             });
-            if (best) return { symbol: best.code };
+            if (best) return { symbol: best.code, named: true };
             /* 逐個掃描 4～6 碼候選：年份／日期的一部分（後面接 年／月／日／/）就跳過找下一個，
                不要第一個就放棄（v2.12.36：舊版在「2026年 2454 收多少」直接回 null、
-               「2026/11/25 2330 收多少」誤把 2026 當代號；m.index 取代 indexOf，同一數字出現兩次也不會算錯位置） */
-            var re = /(?:^|[^0-9A-Z])([0-9]{4,6}[A-Z]?)(?![0-9A-Z])/g, m;
-            while ((m = re.exec(text)) !== null) {
-                var after = text.slice(m.index + m[0].length, m.index + m[0].length + 1);
+               「2026/11/25 2330 收多少」誤把 2026 當代號；m.index 取代 indexOf，同一數字出現兩次也不會算錯位置）
+               v2.12.44：小寫代號也認得（00631l→00631L，舊版誤截成 00631）；
+               年份形狀（1900～2099）後面還有真代號時讓位（「2026 2330 收多少」舊版誤把 2026 當代號），
+               只剩年份形狀一個候選時照用（2027 大成鋼不誤殺） */
+            var re = /(?:^|[^0-9A-Za-z])([0-9]{4,6}[A-Za-z]?)(?![0-9A-Za-z])/g, m, cands = [];
+            while ((m = re.exec(t)) !== null) {
+                var after = t.slice(m.index + m[0].length, m.index + m[0].length + 1);
                 if (after === '年' || after === '月' || after === '日' || after === '/') continue;
-                return { symbol: m[1] };
+                cands.push(m[1].toUpperCase());
             }
-            return null;
+            while (cands.length > 1 && /^[0-9]{4}$/.test(cands[0]) && +cands[0] >= 1900 && +cands[0] <= 2099) cands.shift();
+            return cands.length ? { symbol: cands[0], named: false } : null;
         }
         function detectTwstock(text) {
-            if (!/收盤|股價|漲|跌|行情|價格|台股|收多少|現在多少|今天多少/.test(text)) return null;
             var s = extractTwstock(text);
-            return s ? { kind: 'twstock', symbol: s.symbol } : null;
+            if (!s) return null;
+            /* v2.12.44：具名股票放寬問法（多少錢／幾塊／如何，查得到事實、餵給模型不傷）；
+               純數字代號收緊（拿掉「價格」，舊版「冰箱價格 25900」誤觸發台股查詢、查無代號就整句失敗） */
+            if (s.named) {
+                return /收盤|股價|漲|跌|行情|價格|台股|收多少|現在多少|今天多少|多少錢|幾塊|多少元|一股|如何|怎樣/.test(text) ? { kind: 'twstock', symbol: s.symbol } : null;
+            }
+            return /收盤|股價|漲|跌|行情|台股|收多少|現在多少|今天多少|一股/.test(text) ? { kind: 'twstock', symbol: s.symbol } : null;
         }
         function formatTwstockFacts(data) {
             if (!data || typeof data.close !== 'number') return '';

@@ -14,12 +14,15 @@ const NEWS_MAX = 8;
 const NEWS_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
 const YAHOO_RSS = 'https://tw.news.yahoo.com/rss';
 
+// v2.12.44：補苗栗／彰化／南投／雲林／屏東＋連江（同馬祖座標），與 index.html 的 RT_CITIES／T8_CITY_COORDS 對照
 const CITIES = {
   '台北': [25.03, 121.56], '新北': [25.01, 121.46], '桃園': [24.99, 121.30],
-  '新竹': [24.80, 120.97], '台中': [24.14, 120.68], '嘉義': [23.48, 120.45],
-  '台南': [22.99, 120.21], '高雄': [22.62, 120.31], '基隆': [25.13, 121.74],
+  '新竹': [24.80, 120.97], '苗栗': [24.56, 120.82], '台中': [24.14, 120.68],
+  '彰化': [24.08, 120.54], '南投': [23.91, 120.69], '雲林': [23.71, 120.54],
+  '嘉義': [23.48, 120.45], '台南': [22.99, 120.21], '高雄': [22.62, 120.31],
+  '屏東': [22.68, 120.49], '基隆': [25.13, 121.74],
   '宜蘭': [24.75, 121.75], '花蓮': [23.97, 121.60], '台東': [22.75, 121.15],
-  '澎湖': [23.57, 119.58], '金門': [24.44, 118.38], '馬祖': [26.16, 119.95],
+  '澎湖': [23.57, 119.58], '金門': [24.44, 118.38], '馬祖': [26.16, 119.95], '連江': [26.16, 119.95],
 };
 
 // WMO 天氣代碼 → 繁中
@@ -295,7 +298,7 @@ export async function onRequestGet(context) {
       if (!/^[0-9]{4,6}[A-Z]?$/.test(symbol)) return json({ error: 'symbol 必須是 4～6 碼股票代號' }, 400);
       return json(await fetchTwstock(symbol));
     }
-    const city = (url.searchParams.get('city') || '高雄').trim();
+    const city = (url.searchParams.get('city') || '高雄').trim().replace(/臺/g, '台'); // v2.12.44：臺北／臺東也認得
     const name = CITIES[city] ? city : '高雄';
     const body = await fetchWeather(name);
     return json(body);
