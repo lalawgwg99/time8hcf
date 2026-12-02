@@ -4655,6 +4655,8 @@
         #t8BuddyDock.t8b-dragging .t8b-bubble { opacity: .35; }
         .t8b-bubble { max-width: 168px; background: var(--card); color: var(--label); border: 1px solid var(--separator); border-radius: 14px 14px 4px 14px; padding: 7px 10px; font-size: 12px; line-height: 1.5; margin-bottom: 13px; pointer-events: auto; cursor: pointer; box-shadow: 0 4px 14px rgba(30,25,15,.10); }
         #t8BuddyDock.t8b-flip .t8b-bubble { border-radius: 14px 14px 14px 4px; }
+        .t8b-bubble { transition: opacity .35s ease, visibility .35s; }
+        .t8b-bubble.t8b-bubble-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
         .t8b-bubble b { color: var(--green); }
         .t8b-fab-col { display: flex; flex-direction: column; align-items: center; gap: 3px; position: relative; }
         #t8BuddyFab { width: 50px; height: 50px; border-radius: 50%; border: 2px solid #fff; overflow: hidden; background: #fff; box-shadow: 0 8px 18px rgba(30,25,15,.22); cursor: grab; padding: 0; flex: none; }
@@ -4670,6 +4672,7 @@
             #t8BuddyFab { animation: none; }
             #t8BuddyFab img { transition: none; }
             .t8b-bubble.t8b-pop { animation: none; }
+            .t8b-bubble { transition: none; }
         }
         .t8b-unread { position: absolute; top: 0; right: 2px; min-width: 15px; height: 15px; border-radius: 8px; background: #d63c2f; color: #fff; font-size: 9px; font-weight: 700; border: 1.5px solid #fff; padding: 0 3px; display: flex; align-items: center; justify-content: center; z-index: 1; pointer-events: none; }
         .t8b-unread.t8b-hidden { display: none; }
@@ -18407,6 +18410,7 @@
             sheet.classList.add('t8b-open');
             if (scrim) scrim.classList.add('t8b-open');
             if (dock) dock.classList.add('t8b-hidden');
+            hideBubble(); /* 開聊天室時清掉泡泡計時 */
             var unread = $('t8BuddyUnread');
             if (unread) unread.classList.add('t8b-hidden');
             lsSet(SEEN_KEY, '1');
@@ -18557,6 +18561,7 @@
         /* ---- 懸浮泡泡：會輪流講不同話的活夥伴（v2.12.2） ---- */
         var BUBBLE_ROTATE_MS = 30 * 60 * 1000; /* 開著時約每 30 分鐘換一句 */
         var BUBBLE_TICK_MS = 30000; /* 工時數字每 30 秒重算，泡泡不舊 */
+        var BUBBLE_SHOW_MS = 3000; /* v2.12.45：泡泡露臉 3 秒就收起，不擋畫面（榮德 2026-12-02 要求） */
         var BUBBLE_WEATHER_KEY = 'time8-buddy-weather-v1';
         var bubbleCat = ''; /* 上一句的類別：work/weather/greeting/care/humor/memory/life/quiet */
         var bubbleCatAt = 0;
@@ -18627,7 +18632,21 @@
                 buddyBlink();
             }, 4200);
         }
+        var bubbleHideTimer = null;
+        function hideBubble() {
+            var el = $('t8BuddyBubble');
+            if (el) el.classList.add('t8b-bubble-hidden');
+            if (bubbleHideTimer) { clearTimeout(bubbleHideTimer); bubbleHideTimer = null; }
+        }
+        function showBubble() {
+            var el = $('t8BuddyBubble');
+            if (!el) return;
+            el.classList.remove('t8b-bubble-hidden');
+            if (bubbleHideTimer) clearTimeout(bubbleHideTimer);
+            bubbleHideTimer = setTimeout(hideBubble, BUBBLE_SHOW_MS); /* 露 3 秒就收起，不擋畫面 */
+        }
         function popBubble() {
+            showBubble();
             var el = $('t8BuddyBubble');
             if (!el || buddyReducedMotion()) return;
             el.classList.remove('t8b-pop');
@@ -19003,11 +19022,14 @@
             var onToday = !!(today && today.classList.contains('active'));
             var sheetOpen = !!(sheet && sheet.classList.contains('t8b-open'));
             if (onToday && !sheetOpen && buddyVisible()) {
+                var wasHidden = dock.classList.contains('t8b-hidden');
                 dock.classList.remove('t8b-hidden');
                 refreshBubble();
                 syncBubbleSide();
+                if (wasHidden) showBubble(); /* 進首頁時泡泡露 3 秒就收起 */
             } else {
                 dock.classList.add('t8b-hidden');
+                hideBubble(); /* 離開首頁／開聊天室時清掉計時、泡泡一併收起 */
             }
         }
 
