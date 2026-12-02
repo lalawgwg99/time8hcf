@@ -6170,97 +6170,314 @@
             </div>
             <div style="padding:16px 24px 36px;">
 
-                <!-- 1.【今日】工時紀錄 -->
-                <div class="section-label">1.【今日】工時與快捷</div>
+                <div style="font-size:12.5px; color:var(--label-secondary); line-height:1.6; margin-bottom:14px;">這支 App 能做的事全部整理在下面。標示「開啟」的項目點下去會直接跳到那個功能，不用自己找；想改什麼設定，照著步驟點就好。</div>
+
+                <!-- 首頁地圖 -->
+                <div class="section-label">先認路：首頁每個位置點了會去哪</div>
                 <div class="rounded-xl overflow-hidden mb-5" style="border:0.5px solid var(--separator); background:var(--card);">
-                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
-                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">⏱️ 工時光環 · 模式切換</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">點擊中央時間數字，隨時切換「累計工時」或「倒數剩餘」。</div>
-                    </div>
-                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
-                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🛡️ 打卡操作 · 右滑確認</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">輕點「上班」開始計時；「向右滑動」下班防誤觸。</div>
-                    </div>
-                    <div style="padding:12px 16px; cursor:pointer;" onclick="closeUserManual(); closeSettings(); openCalendarModal();">
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator); cursor:pointer;" onclick="closeUserManual(); closeSettings(); openCalendarModal();">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <span style="font-size:13.5px; font-weight:600; color:var(--label);">📅 頂部日期 · 排休月曆</span>
+                            <span style="font-size:13.5px; font-weight:600; color:var(--label);">📅 左上角日期</span>
                             <span style="font-size:11.5px; color:var(--blue); font-weight:600;">開啟 ↗</span>
                         </div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">點首頁上方日期，可排休與查看歷史工時明細。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">排休月曆：標休假、看國定假日。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator); cursor:pointer;" onclick="closeUserManual(); closeSettings(); openUserProfileModal();">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:13.5px; font-weight:600; color:var(--label);">👤 右上角頭像＋名字</span>
+                            <span style="font-size:11.5px; color:var(--blue); font-weight:600;">開啟 ↗</span>
+                        </div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">個人檔案：換大頭照、改名字、填門市員編、換介面主題都在這裡。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator); cursor:pointer;" onclick="closeUserManual(); closeSettings(); switchTab('Today'); openWeatherModal(event);">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:13.5px; font-weight:600; color:var(--label);">🌤️ 天氣（圓環上方左邊）</span>
+                            <span style="font-size:11.5px; color:var(--blue); font-weight:600;">開啟 ↗</span>
+                        </div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">天氣預報、GPS 重新定位、換首頁背景氛圍。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🕘 最近下班（圓環上方中間）</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">點了看上次下班時間、已經休息多久（配合 11 小時休息守護）。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator); cursor:pointer;" onclick="closeUserManual(); closeSettings(); switchTab('Today'); openNotesModal(event);">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:13.5px; font-weight:600; color:var(--label);">✅ 待辦（圓環上方右邊）</span>
+                            <span style="font-size:11.5px; color:var(--blue); font-weight:600;">開啟 ↗</span>
+                        </div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">今日待辦清單、專注任務、隨手便籤。有未完成待辦時這顆鈕會亮紅點。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">⭕ 中央圓環時間</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">點時間數字或狀態膠囊，切換顯示「已累計工時」⇄「還剩多久達標」。</div>
+                    </div>
+                    <div style="padding:12px 16px; cursor:pointer;" onclick="closeUserManual(); closeSettings(); switchTab('Today'); if (window.__t8buddy) window.__t8buddy.openSheet();">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:13.5px; font-weight:600; color:var(--label);">🤖 右下角怪獸臉</span>
+                            <span style="font-size:11.5px; color:var(--blue); font-weight:600;">開啟 ↗</span>
+                        </div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">AI 夥伴聊天室。臉可以拖到任意位置，位置會記住。</div>
                     </div>
                 </div>
 
-                <!-- 2.【新聞】雙模影音劇院與要聞 -->
-                <div class="section-label">2.【新聞】雙模劇院與快訊</div>
+                <!-- 1. 打卡與工時 -->
+                <div class="section-label">1. 打卡與工時（今日頁）</div>
+                <div class="rounded-xl overflow-hidden mb-5" style="border:0.5px solid var(--separator); background:var(--card);">
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">▶️ 上班打卡</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">點「上班」開始計時。打卡前可先在框框寫今天做什麼（選填），會記在這一段工時上。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">⏹️ 下班打卡（用滑的）</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">上班後下方會出現「滑動打卡下班」，把它向右滑到底才下班（防誤觸，不是點的）。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">☕ 休息與第二段</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">下班後再點「上班」就是新的一段，中間休息多久自動算；休息滿設定分鐘數（預設 20 分）會跳提醒叫你回來（今日已達標就不提醒）。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">✏️ 工作階段：改時間、補記、刪除</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">首頁下方「工作階段」清單，點任一段可改上班／下班時間，改完自動重算今日時數與圓環（進行中的那段下班時間留空＝還在上班，編輯裡也能刪掉那段）。「＋新增」補記忘記打卡的一段；「復原」取消上一次打卡；「清除」清掉今天全部（按了就沒了，請小心）。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">📤 匯出工時</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">「匯出」把今天完成的工時段下載成日曆檔（ICS），可匯入手機日曆留底（要有一段完整的上下班紀錄）。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🔔 休息提醒加日曆</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">下班後最下方「加入休息提醒」，把滿 11 小時可再上班的時間加到 Google 日曆，或按 ICS 下載日曆檔。</div>
+                    </div>
+                    <div style="padding:12px 16px;">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">✦ 每日箴言</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">每天第一次上班打卡會跳出今日箴言（一句話＋工作／生活指引）；點「閱讀」可看人間筆記文章。</div>
+                    </div>
+                </div>
+
+                <!-- 2. 排休月曆 -->
+                <div class="section-label">2. 排休月曆（點左上角日期）</div>
+                <div class="rounded-xl overflow-hidden mb-5" style="border:0.5px solid var(--separator); background:var(--card);">
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator); cursor:pointer;" onclick="closeUserManual(); closeSettings(); openCalendarModal();">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:13.5px; font-weight:600; color:var(--label);">🗓️ 標休假：點日期切換</span>
+                            <span style="font-size:11.5px; color:var(--blue); font-weight:600;">開啟 ↗</span>
+                        </div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">點任一日期標「休」，再點一次取消。排好的休假會記住，夥伴算工時與排班提醒時會參考。</div>
+                    </div>
+                    <div style="padding:12px 16px;">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">✦ 國定假日與換月份</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">✦ 是國定假日（自動標好）；上方左右箭頭換月份，「今日」跳回這個月。</div>
+                    </div>
+                </div>
+
+                <!-- 3. 天氣、定位與背景氛圍 -->
+                <div class="section-label">3. 天氣、定位與背景氛圍（點天氣）</div>
+                <div class="rounded-xl overflow-hidden mb-5" style="border:0.5px solid var(--separator); background:var(--card);">
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator); cursor:pointer;" onclick="closeUserManual(); closeSettings(); switchTab('Today'); openWeatherModal(event);">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:13.5px; font-weight:600; color:var(--label);">🌡️ 看完整預報</span>
+                            <span style="font-size:11.5px; color:var(--blue); font-weight:600;">開啟 ↗</span>
+                        </div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">目前溫度、體感、最高最低、未來 12 小時逐時預報、降雨機率、風速、濕度，還有一句通勤建議（要不要帶傘之類）。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">📍 重新定位（位置不準時）</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">天氣頁右上角重新整理鈕會用 GPS 抓你現在的位置重算天氣（手機要允許定位）。出門到外縣市、或天氣顯示錯城市時按它；每天第一次打卡也會自動定位一次。</div>
+                    </div>
+                    <div style="padding:12px 16px;">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🎨 換首頁背景氛圍</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">天氣頁裡的「實境氣象美術」切換首頁背景效果：自動（跟著真天氣變）／微雨／雷雨／颱風／晴陽／寒流／關閉，選了立刻生效。</div>
+                    </div>
+                </div>
+
+                <!-- 4. 今日待辦與筆記 -->
+                <div class="section-label">4. 今日待辦與筆記（點「待辦」）</div>
+                <div class="rounded-xl overflow-hidden mb-5" style="border:0.5px solid var(--separator); background:var(--card);">
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator); cursor:pointer;" onclick="closeUserManual(); closeSettings(); switchTab('Today'); openNotesModal(event);">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:13.5px; font-weight:600; color:var(--label);">🎯 當前專注任務</span>
+                            <span style="font-size:11.5px; color:var(--blue); font-weight:600;">開啟 ↗</span>
+                        </div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">寫今天正在做什麼，或點快速標籤（常規辦公／核心開發／專案會議／外出拜訪／深度研讀）；打卡時會把這個任務記在工時段上。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">➕ 新增待辦</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">在「今日核心待辦」輸入框打事項，按「＋」或 Enter 就加進清單。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">✔️ 完成與刪除</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">點左邊方框打勾完成（文字劃掉，上方顯示完成進度，全部完成變綠色）；點右邊垃圾桶刪掉那一條。</div>
+                    </div>
+                    <div style="padding:12px 16px;">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🗒️ 隨手便籤與保存</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">下方大框隨手記進度、想法。全部邊打邊自動存，按「完成」關閉就好；有未完成待辦時首頁待辦鈕亮紅點。</div>
+                    </div>
+                </div>
+
+                <!-- 5. 個人檔案 -->
+                <div class="section-label">5. 個人檔案：大頭照、名字、員編、主題</div>
+                <div class="rounded-xl overflow-hidden mb-5" style="border:0.5px solid var(--separator); background:var(--card);">
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator); cursor:pointer;" onclick="closeUserManual(); closeSettings(); openUserProfileModal();">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:13.5px; font-weight:600; color:var(--label);">📷 換大頭照</span>
+                            <span style="font-size:11.5px; color:var(--blue); font-weight:600;">開啟 ↗</span>
+                        </div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">點右上角頭像進個人檔案，再點圓形頭像（或「上傳相片」）從手機選照片，會裁成圓形顯示在首頁右上角；「恢復預設」回到名字縮寫頭像。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🪪 姓名、門市與員編</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">「姓名／暱稱」填你的名字（首頁右上角顯示，沒照片時頭像用名字前兩字）；「所屬門市／員編」選填，例「五甲店 · 8802」，方便辨識身分。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🎨 換介面主題（5 款）</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">個人檔案下方「介面色彩主題」點了立即換：經典素白／黑曜夜色（深色省電）／竹影青綠／暮光晨紫／暖爐聖誕夜（聖誕裝飾）。時數顯示目前是經典鎏金圓環。</div>
+                    </div>
+                    <div style="padding:12px 16px;">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">💾 記得儲存</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">改完大頭照、名字、員編後，按最下面「完成並儲存」才會記住。</div>
+                    </div>
+                </div>
+
+                <!-- 6. 休息小工具 -->
+                <div class="section-label">6. 休息小工具（打卡按鈕下方）</div>
+                <div class="rounded-xl overflow-hidden mb-5" style="border:0.5px solid var(--separator); background:var(--card);">
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🧘 深呼吸</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">1 分鐘跟著圓圈呼吸放鬆，連續工作累了、或休息提醒響時用。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">📖 閱讀</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">開人間筆記，讀一篇短文休息眼睛。</div>
+                    </div>
+                    <div style="padding:12px 16px;">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🪵 功德（電子木魚）</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">點一下敲一下累積功德數，靜心解壓。</div>
+                    </div>
+                </div>
+
+                <!-- 7. 新聞頁 -->
+                <div class="section-label">7. 新聞頁（下方「新聞」）</div>
                 <div class="rounded-xl overflow-hidden mb-5" style="border:0.5px solid var(--separator); background:var(--card);">
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator); cursor:pointer;" onclick="closeUserManual(); closeSettings(); switchTab('News');">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <span style="font-size:13.5px; font-weight:600; color:var(--label);">📺 TVBS 直播 ⇄ 🎵 專注音樂電台</span>
-                            <span style="font-size:11.5px; color:var(--blue); font-weight:600;">觀看 ↗</span>
-                        </div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">單一 16:9 劇院舞台自由切換「24H 新聞直播」與「華語流行音樂電台」，自動防音訊衝突。</div>
-                    </div>
-                    <div style="padding:12px 16px;">
-                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">4 大分類即時新聞</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">焦點、財經、科技、生活切換到新聞頁時自動更新，新聞快取 30 分鐘，也可按刷新立即更新。</div>
-                    </div>
-                </div>
-
-                <!-- 3.【家電】門市速查與運費 -->
-                <div class="section-label">3.【家電】門市與運費</div>
-                <div class="rounded-xl overflow-hidden mb-5" style="border:0.5px solid var(--separator); background:var(--card);">
-                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);" onclick="closeUserManual(); closeSettings(); switchTab('Appliance');">
-                        <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <span style="font-size:13.5px; font-weight:600; color:var(--label);">🏢 62 間門市電話與 MD 分機</span>
+                            <span style="font-size:13.5px; font-weight:600; color:var(--label);">📺 直播 ⇄ 🎵 音樂電台</span>
                             <span style="font-size:11.5px; color:var(--blue); font-weight:600;">前往 ↗</span>
                         </div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">門市幹部電話一鍵撥號；支援 59 家門市跨區調貨運費速查。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">上方舞台二選一：TVBS 24H 新聞直播，或專注音樂電台陪工作。點上方切換，兩個不會同時出聲；各自有聲音開關。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🎵 音樂電台操作</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">可切換電台（箏曲夜行／月夜國樂／東方律動／弦樂嘻哈）、按隨機換一台、或「自訂」加入自己的電台網址。</div>
                     </div>
                     <div style="padding:12px 16px;">
-                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🧭 智慧選店</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">輸入顧客地址（如高雄五甲），自動推薦最近門市與最低運費。</div>
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">📰 即時新聞</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">焦點／財經／科技／生活四分類，點標題開啟完整報導；右上刷新鈕立即抓最新，「展開」看更多則（預設先顯示 5 則）。</div>
                     </div>
                 </div>
 
-                <!-- 4.【設定】法規與個人化 -->
-                <div class="section-label">4.【設定】提醒與主題</div>
+                <!-- 8. 家電頁 -->
+                <div class="section-label">8. 家電頁（下方「家電」）</div>
                 <div class="rounded-xl overflow-hidden mb-5" style="border:0.5px solid var(--separator); background:var(--card);">
-                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
-                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">⚖️ 勞基法守護</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">連續工作滿 230m 提前警示；上班自動比對 11h 休息間隔。</div>
-                    </div>
-                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);" onclick="closeUserManual(); closeSettings(); openThemePicker();">
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator); cursor:pointer;" onclick="closeUserManual(); closeSettings(); switchTab('Appliance');">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <span style="font-size:13.5px; font-weight:600; color:var(--label);">5 款質感主題</span>
-                            <span style="font-size:11.5px; color:var(--blue); font-weight:600;">切換 ↗</span>
+                            <span style="font-size:13.5px; font-weight:600; color:var(--label);">💰 銷售加碼獎金</span>
+                            <span style="font-size:11.5px; color:var(--blue); font-weight:600;">前往 ↗</span>
                         </div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">輕點首頁右上角切換：素白、夜色、青綠、晨紫。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">搜尋品名（如 日立、變頻）或料號找商品，點「＋」加入今日銷售，下方自動累計售出獎金總額；上方分類篩選冰箱／洗衣／冷氣／電視／廚電／小家電。</div>
                     </div>
-                    <div style="padding:12px 16px;" onclick="closeUserManual(); showInstallGuide();">
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🧾 自訂加碼與銷售明細</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">「新增加碼」自己加不在清單裡的商品與獎金；「銷售明細」看今天賣了什麼，可分享到 LINE；清單可清除重算。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🏢 門市與跨店運費</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">搜尋地址、店名或店碼找門市，分頁切換「全部／門市及跨店／家電 MD」；點門市看幹部電話（可直接撥號）與跨店調貨運費；右上刷新鈕同步最新資料。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🧭 智慧選店</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">輸入顧客地址（如 高雄五甲），自動推薦最近的門市與最低運費，出貨前先查哪家送最划算。</div>
+                    </div>
+                    <div style="padding:12px 16px;">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🚚 門市專用系統</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">五甲店配送安裝的專屬入口。</div>
+                    </div>
+                </div>
+
+                <!-- 9. AI 夥伴 -->
+                <div class="section-label">9. AI 夥伴（右下怪獸臉）</div>
+                <div class="rounded-xl overflow-hidden mb-5" style="border:0.5px solid var(--separator); background:var(--card);">
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator); cursor:pointer;" onclick="closeUserManual(); closeSettings(); switchTab('Today'); if (window.__t8buddy) window.__t8buddy.openSheet();">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:13.5px; font-weight:600; color:var(--label);">💬 怎麼開、泡泡怎麼消失</span>
+                            <span style="font-size:11.5px; color:var(--blue); font-weight:600;">開啟 ↗</span>
+                        </div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">點怪獸臉開聊天室；臉可拖到任意位置（會記住）。旁邊對話泡泡講一句露 3 秒就自動收起，不擋畫面；想聊再點臉。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">❓ 能問什麼</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">工時（還差多久達標、這週做了多少、加班多少、幾點能下班）、新聞、天氣、匯率（「100 美金多少台幣？」）、台股收盤（「台積電今天收多少？」）、美食、旅遊、事業。工時用你的真打卡算，新聞天氣匯率台股查真資料，查不到老實說、不亂編。聊天室裡有一排快捷問句，點了直接問。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🧠 記憶指令（直接打字）</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">「記住：……」教它記一件事（例：記住：我下班要先買杏仁茶）；「你記得我什麼？」看它記得你哪些事；「忘掉：……」忘掉某一件；「忘掉全部」打兩次確認、清光記憶（設定裡也有「全部忘掉」按鈕）。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">⏰ 提醒指令</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">「提醒我 18:00 下班打卡」排提醒（也能說「提醒我 30 分鐘後……」「明天 9 點……」，時間過了自動排明天）；「我的提醒」看清單；「取消提醒：內容」取消一條。到時間 App 會跳通知，但 App 要開著才響。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">📝 記帳記事指令</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">「記一筆：午餐 120 元」隨手記帳記事；「我記了什麼」查看全部；「刪筆記：第 N 條」或「刪筆記：內容」刪掉。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🌅 早安簡報與主動關心</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">早上 7–10 點第一次開 App，泡泡先講今天天氣、還差多久、本週加班多少，一天一次；天冷、下雨、太熱時也會冒關心話。</div>
+                    </div>
+                    <div style="padding:12px 16px;">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">⚙️ 改名字、關掉懸浮</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">夥伴名字在聊天室設定裡改；覺得佔畫面到「設定 → AI 夥伴」把懸浮夥伴關掉，關掉後在設定按「開啟對話」一樣能聊。</div>
+                    </div>
+                </div>
+
+                <!-- 10. 設定頁 -->
+                <div class="section-label">10. 設定頁（右下「設定」）</div>
+                <div class="rounded-xl overflow-hidden mb-5" style="border:0.5px solid var(--separator); background:var(--card);">
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator); cursor:pointer;" onclick="closeUserManual();">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-size:13.5px; font-weight:600; color:var(--label);">🎯 每日工時目標</span>
+                            <span style="font-size:11.5px; color:var(--blue); font-weight:600;">去設定 ↗</span>
+                        </div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">改成你的班表時數（預設 8 小時），首頁圓環的達標線與剩餘時間會跟著變。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">⏱️ 兩個提醒分鐘數</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">「連續專注提醒」：連續工作滿幾分鐘提醒你休息（預設 120 分）。「休息結束提醒」：休息滿幾分鐘提醒你回來（預設 20 分）。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🔔 系統推播通知</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">按「檢查權限」並允許通知，手機鎖定畫面也收得到工作／休息提醒。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🤖 AI 夥伴設定</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">看夥伴名字、開關懸浮夥伴、按「開啟對話」直接聊天。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">⚖️ 健康與法規守護（自動）</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">不用設定、自動守護：連續工作滿 230 分鐘提前警示（勞基法§35，避免超過 4 小時）；上班打卡若距上次下班未滿 11 小時即時警示（勞基法§34）。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">💾 改完要儲存</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">工時目標與提醒分鐘改完，按設定最下面「儲存設定」才生效。</div>
+                    </div>
+                    <div style="padding:12px 16px; cursor:pointer;" onclick="closeUserManual(); showInstallGuide();">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
                             <span style="font-size:13.5px; font-weight:600; color:var(--label);">📲 加入手機主畫面</span>
                             <span style="font-size:11.5px; color:var(--blue); font-weight:600;">教學 ↗</span>
                         </div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">Safari 分享 ➔「加入主畫面」，享全螢幕極速體驗。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">照教學把 App 放到主畫面，之後點圖示全螢幕開啟，跟原生 App 一樣順。</div>
                     </div>
                 </div>
 
-                <!-- 5.【夥伴】AI 夥伴 -->
-                <div class="section-label">5.【夥伴】AI 夥伴</div>
-                <div class="rounded-xl overflow-hidden mb-5" style="border:0.5px solid var(--separator); background:var(--card);">
-                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
-                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🤖 夥伴懸浮鈕 · 拖曳聊天</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">首頁怪獸臉可拖到任意位置、位置會記住；點一下開聊天室，旁邊泡泡會看天氣、時段與你的記憶主動講關心的話。覺得佔畫面可以在設定頁夥伴區關掉懸浮夥伴，關掉也能從設定頁開對話。</div>
-                    </div>
-                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
-                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">💬 什麼都能問 · 數字算準</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">問工時、新聞、天氣、匯率、台股收盤、美食、旅遊、事業；工時用真實打卡算，新聞天氣匯率台股查真資料，查不到老實說不編。</div>
-                    </div>
-                    <div style="padding:12px 16px;">
-                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🧠 記憶在背景 · 聊天指令</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">設定頁只留名字、沒有個性與記憶欄；記憶在背景記住，聊天打「記住：……」「忘掉：……」「忘掉全部」「你記得我什麼？」管理，設定裡也有「全部忘掉」按鈕。聊天打「提醒我 18:00 ……」還能排提醒，到時間 App 會跳通知（App 要開著）。聊天打「記一筆：……」可以隨手記帳記事，打「我記了什麼」查看、「刪筆記：內容」刪掉。聊天打「台積電今天收多少？」查台股收盤價（證交所最新交易日收盤，盤中還沒收盤時給的是前一個交易日）。早上 7–10 點第一次開 App，泡泡會先講一句早安簡報（今天天氣、還差多久、本週加班多少），一天一次。</div>
-                    </div>
-                </div>
+                <div style="font-size:12px; color:var(--label-tertiary); line-height:1.6; margin-bottom:16px;">小提醒：你的打卡、待辦、筆記都存在這台手機裡，換手機或清除瀏覽器資料會不見；重要工時記得用工作階段的「匯出」留底。</div>
 
                 <button onclick="closeUserManual()" class="active-scale"
                     style="width:100%; padding:14px; border-radius:var(--radius); font-size:15px; font-weight:600; background:var(--label); color:var(--bg); border:none; cursor:pointer; box-shadow:var(--shadow-button); letter-spacing:0.04em;">返回設定</button>
