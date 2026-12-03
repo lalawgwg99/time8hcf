@@ -12,7 +12,8 @@
         /* v2.12.51 版面預載：開 App 先套用已選版面，避免經典版閃一下才切換 */
         try {
             var _preLayout = JSON.parse(localStorage.getItem('appSettings') || '{}');
-            document.documentElement.setAttribute('data-layout', _preLayout.layout === 'j5' ? 'j5' : 'classic');
+            var _preMigrated = localStorage.getItem('time8-j5-default-2026');
+            document.documentElement.setAttribute('data-layout', (_preMigrated && _preLayout.layout === 'classic') ? 'classic' : 'j5');
         } catch (e) { document.documentElement.setAttribute('data-layout', 'classic'); }
         setTimeout(function () { document.documentElement.classList.add('layout-ready'); }, 1500);
     </script>
@@ -6114,8 +6115,8 @@
                                 <i class="fas fa-circle-notch"></i>
                             </div>
                             <div>
-                                <div style="font-size:14px; font-weight:600; color:var(--label);">經典版面（預設）</div>
-                                <div style="font-size:11.5px; color:var(--label-tertiary);">鎏金圓環 · 目前使用的版面</div>
+                                <div style="font-size:14px; font-weight:600; color:var(--label);">經典版面</div>
+                                <div style="font-size:11.5px; color:var(--label-tertiary);">鎏金圓環 · 經典計時畫面</div>
                             </div>
                         </div>
                         <div class="theme-check-icon" id="layoutCheck_classic">
@@ -6126,7 +6127,7 @@
                         <div style="display:flex; align-items:center; gap:12px;">
                             <div style="width:36px; height:36px; border-radius:10px; background:linear-gradient(180deg, #FFFFFF 52%, #55B25F 52%); border:1.2px solid #55B25F; display:flex; align-items:center; justify-content:center; color:#2F7D44; font-size:13px; font-weight:800; flex-shrink:0;">5:42</div>
                             <div>
-                                <div style="font-size:14px; font-weight:600; color:var(--label);">留白分色（新版）</div>
+                                <div style="font-size:14px; font-weight:600; color:var(--label);">留白分色（預設）</div>
                                 <div style="font-size:11.5px; color:var(--label-tertiary);">白底大字 · 亮綠下半部 · 滑桿打卡</div>
                             </div>
                         </div>
@@ -6134,7 +6135,7 @@
                             <i class="fas fa-check"></i>
                         </div>
                     </div>
-                    <div style="font-size:11.5px; color:var(--label-tertiary); padding:2px 6px 0;">切換立即生效；新版不合用隨時切回經典版面，打卡資料不受影響。</div>
+                    <div style="font-size:11.5px; color:var(--label-tertiary); padding:2px 6px 0;">切換立即生效；不合用隨時切回經典版面，打卡資料不受影響。</div>
                 </div>
 
                 <!-- Module 3: Unified Theme Cards List (Apple Inset Grouped) -->
@@ -6422,24 +6423,24 @@
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator); cursor:pointer;" onclick="closeUserManual(); closeSettings(); switchTab('Today'); openWeatherModal(event);">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <span style="font-size:13.5px; font-weight:600; color:var(--label);">🌤️ 天氣（圓環上方左邊）</span>
+                            <span style="font-size:13.5px; font-weight:600; color:var(--label);">🌤️ 天氣（首頁左上）</span>
                             <span style="font-size:11.5px; color:var(--blue); font-weight:600;">開啟 ↗</span>
                         </div>
                         <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">天氣預報、GPS 重新定位、換首頁背景氛圍。</div>
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
-                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🕘 最近下班（圓環上方中間）</div>
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🕘 最近下班（首頁上方）</div>
                         <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">點了看上次下班時間、已經休息多久（配合 11 小時休息守護）。</div>
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator); cursor:pointer;" onclick="closeUserManual(); closeSettings(); switchTab('Today'); openNotesModal(event);">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <span style="font-size:13.5px; font-weight:600; color:var(--label);">✅ 待辦（圓環上方右邊）</span>
+                            <span style="font-size:13.5px; font-weight:600; color:var(--label);">✅ 待辦（休息工具裡）</span>
                             <span style="font-size:11.5px; color:var(--blue); font-weight:600;">開啟 ↗</span>
                         </div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">今日待辦清單、專注任務、隨手便籤。有未完成待辦時這顆鈕會亮紅點。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">今日待辦清單、專注任務、隨手便籤。留白版收在「休息工具」裡，有未完成待辦時副標會顯示數量；經典版在首頁上方，未完成時亮紅點。</div>
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
-                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">⭕ 中央圓環時間</div>
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🕐 中央工時數字</div>
                         <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">點時間數字或狀態膠囊，切換顯示「已累計工時」⇄「還剩多久達標」。</div>
                     </div>
                     <div style="padding:12px 16px; cursor:pointer;" onclick="closeUserManual(); closeSettings(); switchTab('Today'); if (window.__t8buddy) window.__t8buddy.openSheet();">
@@ -6468,7 +6469,7 @@
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">✏️ 工作階段：改時間、補記、刪除</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">首頁下方「工作階段」清單，點任一段可改上班／下班時間，改完自動重算今日時數與圓環（進行中的那段下班時間留空＝還在上班，編輯裡也能刪掉那段）。「＋新增」補記忘記打卡的一段；「復原」取消上一次打卡；「清除」清掉今天全部（按了就沒了，請小心）。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">首頁下方「工作階段」清單，點任一段可改上班／下班時間，改完自動重算今日時數（進行中的那段下班時間留空＝還在上班，編輯裡也能刪掉那段）。「＋新增」補記忘記打卡的一段；「復原」取消上一次打卡；「清除」清掉今天全部（按了就沒了，請小心）。</div>
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">📤 匯出工時</div>
@@ -6560,7 +6561,7 @@
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">🎨 換介面主題（5 款）</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">右上角外觀鈕 →「介面色彩主題」點了立即換：經典素白／黑曜夜色（深色省電）／竹影青綠／暮光晨紫／暖爐聖誕夜（聖誕裝飾）。時數顯示目前是經典鎏金圓環。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">右上角外觀鈕 →「介面色彩主題」點了立即換：經典素白／黑曜夜色（深色省電）／竹影青綠／暮光晨紫／暖爐聖誕夜（聖誕裝飾）。時數顯示風格目前是經典鎏金圓環。</div>
                     </div>
                     <div style="padding:12px 16px;">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">💾 記得儲存</div>
@@ -6677,7 +6678,7 @@
                             <span style="font-size:13.5px; font-weight:600; color:var(--label);">🎯 每日工時目標</span>
                             <span style="font-size:11.5px; color:var(--blue); font-weight:600;">去設定 ↗</span>
                         </div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">改成你的班表時數（預設 8 小時），首頁圓環的達標線與剩餘時間會跟著變。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">改成你的班表時數（預設 8 小時），首頁進度與剩餘時間會跟著變。</div>
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">⏱️ 兩個提醒分鐘數</div>
@@ -6697,7 +6698,7 @@
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">🎨 版面切換</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">右上角外觀鈕（頭像旁）可切換經典版面與留白分色新版、主題色，切換立即生效、不影響打卡資料；新版打卡改滑桿（圓鈕滑到底才打卡），待辦收進「休息工具」裡，預計下班與已休息時間顯示在工時數字下方；不合用隨時切回。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">預設是留白分色版面：打卡改滑桿（圓鈕滑到底才打卡），待辦收進「休息工具」裡，預計下班與已休息時間顯示在工時數字下方。右上角外觀鈕（頭像旁）可切換經典版面與主題色，切換立即生效、不影響打卡資料。</div>
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">💾 改完要儲存</div>
@@ -11030,7 +11031,7 @@
             appSettings.layout = _layout;
             try { localStorage.setItem('appSettings', JSON.stringify(appSettings)); } catch (e) {}
             if ('vibrate' in navigator) navigator.vibrate(10);
-            if (typeof showReminder === 'function') showReminder(_layout === 'j5' ? '已切換留白分色新版' : '已切換回經典版面', 'work');
+            if (typeof showReminder === 'function') showReminder(_layout === 'j5' ? '已切換留白分色版面' : '已切換回經典版面', 'work');
         }
 
         // J5 滑桿打卡：圓鈕滑到底（≥85%）才觸發 punch()，放開彈回防誤觸
@@ -15062,8 +15063,15 @@
             } catch (e) {}
             if (!appSettings.zenTheme) appSettings.zenTheme = 'christmas';
             applyZenTheme(appSettings.zenTheme || 'christmas');
-            // v2.12.48 版面：預設經典版，J5 僅在使用者於設定切換後啟用
-            if (typeof applyLayout === 'function') applyLayout(appSettings.layout === 'j5' ? 'j5' : 'classic');
+            // v2.12.54 版面：留白分色轉為預設（一次性遷移：所有人先用新版，之後可自行切回經典）
+            try {
+                if (!localStorage.getItem('time8-j5-default-2026')) {
+                    appSettings.layout = 'j5';
+                    localStorage.setItem('appSettings', JSON.stringify(appSettings));
+                    localStorage.setItem('time8-j5-default-2026', '1');
+                }
+            } catch (e) {}
+            if (typeof applyLayout === 'function') applyLayout(appSettings.layout === 'classic' ? 'classic' : 'j5');
 
             // 1. 讀取並整合所有歷史儲存來源 (包含 timecardHistory 與舊版相容資料)
             let history = {};
@@ -16566,7 +16574,7 @@
             overlay.innerHTML = `
                 <div style="width:100%;max-width:430px;background:var(--card);border-radius:22px 22px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom, 0px));border:0.5px solid var(--separator);">
                     <div style="font-size:16px;font-weight:600;color:var(--label);margin-bottom:4px">${isAdd ? '新增工作階段' : '修改工作階段'}</div>
-                    <div style="font-size:12px;color:var(--label-tertiary);margin-bottom:16px">${isAdd ? '補記今天忘記打卡的一段時間' : '改完會自動重算今日時數、圓環與剩餘時間'}</div>
+                    <div style="font-size:12px;color:var(--label-tertiary);margin-bottom:16px">${isAdd ? '補記今天忘記打卡的一段時間' : '改完會自動重算今日時數與剩餘時間'}</div>
                     <label style="display:block;font-size:12px;color:var(--label-secondary);margin-bottom:6px">上班時間</label>
                     <input id="sessionEditStart" type="time" value="${s ? sessionEditorTime(s.in.time) : ''}" style="width:100%;padding:12px 14px;font-size:16px;border-radius:12px;border:0.5px solid var(--separator);background:var(--fill);color:var(--label);margin-bottom:12px;box-sizing:border-box">
                     <label style="display:block;font-size:12px;color:var(--label-secondary);margin-bottom:6px">下班時間${isOngoing ? '（留空＝繼續進行中）' : ''}</label>
@@ -17663,9 +17671,10 @@
             overlay.id = 'onboardingOverlay';
             overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:10000;display:flex;align-items:center;justify-content:center;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);';
 
+            const _isJ5 = document.documentElement.getAttribute('data-layout') === 'j5';
             const steps = [
-                { icon: 'fas fa-chart-pie', title: '追蹤工時', desc: '圓環即時顯示今日累計' },
-                { icon: 'fas fa-fingerprint', title: '一鍵打卡', desc: '點擊按鈕上班，記錄工作階段' },
+                { icon: 'fas fa-chart-pie', title: '追蹤工時', desc: _isJ5 ? '大數字即時顯示今日累計' : '圓環即時顯示今日累計' },
+                { icon: 'fas fa-fingerprint', title: _isJ5 ? '滑動打卡' : '一鍵打卡', desc: _isJ5 ? '圓鈕滑到底上班，記錄工作階段' : '點擊按鈕上班，記錄工作階段' },
                 { icon: 'fas fa-arrow-right', title: '滑動下班', desc: '工作中滑動即可結束，防止誤觸' }
             ];
             let current = 0;
