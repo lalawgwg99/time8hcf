@@ -2767,6 +2767,7 @@
             align-items: center;
             gap: 3px;
             margin-left: 6px;
+            pointer-events: auto;
         }
 
         /* --- Zen Theme Picker Cards --- */
@@ -4803,6 +4804,13 @@
     html[data-layout="j5"] .header-date { color: #2F7D44 !important; font-weight: 700; }
     html[data-layout="j5"] .header-date-btn i { color: #55B25F !important; }
     html[data-layout="j5"] #userProfileBtn { background: #55B25F !important; border: none !important; }
+    #appearanceBtn { margin-left: auto; margin-right: 8px; width: 34px; height: 34px; border-radius: 50%; background: var(--fill-secondary); border: 0.5px solid var(--separator); display: flex; align-items: center; justify-content: center; color: var(--label); cursor: pointer; flex-shrink: 0; font-family: inherit; }
+    html[data-layout="j5"] #appearanceBtn { background: #55B25F; border: none; color: #FFFFFF; }
+    /* 深呼吸：結束鈕可點（原被 ring-inner-content 的 pointer-events:none 擋住）＋ J5 呼吸光圈 */
+    html[data-layout="j5"] #ringContainer { position: relative; }
+    html[data-layout="j5"] #ringContainer.breathe-mode .ring-ambient-core { display: block !important; position: absolute; left: 50%; top: 50%; width: 230px; height: 230px; margin: -115px 0 0 -115px; border-radius: 50%; background: radial-gradient(circle, rgba(85,178,95,.30) 0%, rgba(85,178,95,.12) 55%, transparent 72%); opacity: 1; transition: transform 4s cubic-bezier(.4,0,.2,1), opacity .6s ease; pointer-events: none; }
+    html[data-layout="j5"] .breathe-action-text { font-size: 56px; letter-spacing: .12em; color: #263F39; }
+    html[data-layout="j5"] .breathe-exit-btn { font-size: 13px; padding: 7px 14px; min-height: 36px; background: #EAF4EB; color: #2F7D44; border-color: rgba(47,125,68,.25); }
     html[data-layout="j5"] #headerUserName { color: #FFFFFF !important; }
     html[data-layout="j5"] #headerAvatarContainer { background: rgba(255,255,255,.28) !important; box-shadow: none !important; }
     html[data-layout="j5"] #userProfileBtn .fa-sliders { color: rgba(255,255,255,.85) !important; }
@@ -4943,7 +4951,10 @@
                     <span class="header-date" id="currentDate"><script>(function(){var d=new Date(),w=['週日','週一','週二','週三','週四','週五','週六'];document.write(w[d.getDay()]+' · '+(d.getMonth()+1)+'月'+d.getDate()+'日');})();</script></span>
                     <i class="far fa-calendar-days" style="font-size:11.5px; color:var(--label-tertiary); margin-left:3px; opacity:0.8;"></i>
                 </button>
-                <button type="button" id="userProfileBtn" onclick="openUserProfileModal()" title="個人檔案與主題設定" class="active-scale"
+                <button type="button" id="appearanceBtn" onclick="openAppearanceSheet()" title="外觀：版面與主題" aria-label="外觀：版面與主題" class="active-scale">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="11" height="6" rx="2"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>
+                </button>
+                <button type="button" id="userProfileBtn" onclick="openUserProfileModal()" title="個人檔案" class="active-scale"
                     style="display:flex; align-items:center; gap:7px; background:var(--fill-secondary); border:0.5px solid var(--separator); border-radius:999px; padding:3px 10px 3px 4px; cursor:pointer; font-family:inherit;">
                     <div id="headerAvatarContainer" style="width:26px; height:26px; border-radius:50%; overflow:hidden; background:var(--purple); display:flex; align-items:center; justify-content:center; color:#FFFFFF; font-size:11px; font-weight:700; flex-shrink:0; box-shadow:0 1px 4px rgba(0,0,0,0.1);">
                         <span id="headerAvatarInitial">T8</span>
@@ -6066,29 +6077,61 @@
                 </div>
             </div>
 
-            <!-- Module 2: Hero Display Style Selector -->
-            <div style="margin-bottom:16px;">
-                <div class="editorial-label" style="margin-bottom:8px; padding:0 2px;">時數顯示風格</div>
-                <div style="display:flex; flex-direction:column; gap:8px;">
-                    <div class="theme-card-option active" id="profileHeroStyleOpt_classic">
+            <!-- Save Action Button -->
+            <button type="button" onclick="saveUserProfileSettings()" class="active-scale"
+                style="width:100%; padding:13px; border-radius:var(--radius); font-size:14px; font-weight:700; background:var(--label); color:var(--bg); border:none; cursor:pointer; font-family:inherit; box-shadow:var(--shadow-button);">
+                完成並儲存
+            </button>
+        </div>
+    </div>
+
+    <!-- Appearance Sheet (v2.12.52：版面/主題/時數風格集中右上角外觀鈕) -->
+    <div id="appearanceModal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/40" style="-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)" onclick="closeAppearanceSheet()"></div>
+        <div class="absolute bottom-0 left-0 right-0 rounded-t-[28px] modal-enter max-w-md mx-auto" style="background:var(--bg);max-height:88vh;overflow-y:auto;">
+            <div style="padding:14px 24px 0; position:sticky; top:0; background:var(--bg); z-index:1;">
+                <div class="sheet-handle"></div>
+                <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:16px; border-bottom:0.5px solid var(--separator);">
+                    <h3 style="font-size:17px; font-weight:700; color:var(--label);">外觀</h3>
+                    <button onclick="closeAppearanceSheet()" aria-label="關閉外觀" style="width:30px; height:30px; border-radius:50%; background:var(--fill-secondary); border:none; display:flex; align-items:center; justify-content:center; color:var(--label-tertiary); cursor:pointer;">
+                        <i class="fas fa-times" style="font-size:12px;"></i>
+                    </button>
+                </div>
+            </div>
+            <div style="padding:16px 24px 32px;">
+<!-- 版面（v2.12.48：新版先測試，隨時切回經典版） -->
+                <div class="section-label">版面</div>
+                <div class="rounded-xl overflow-hidden mb-5" style="border:0.5px solid var(--separator); background:var(--card); padding:10px; display:flex; flex-direction:column; gap:8px;">
+                    <div class="theme-card-option" id="layoutOpt_classic" style="margin:0;" onclick="setLayout('classic')">
                         <div style="display:flex; align-items:center; gap:12px;">
-                            <div style="width:34px; height:34px; border-radius:10px; background:radial-gradient(circle, #FFFEFB 0%, #ECE1CE 100%); border:1.2px solid #D9B67A; display:flex; align-items:center; justify-content:center; color:#A9824A; font-size:14px; flex-shrink:0;">
+                            <div style="width:36px; height:36px; border-radius:10px; background:radial-gradient(circle, #FFFEFB 0%, #ECE1CE 100%); border:1.2px solid #D9B67A; display:flex; align-items:center; justify-content:center; color:#A9824A; font-size:15px; flex-shrink:0;">
                                 <i class="fas fa-circle-notch"></i>
                             </div>
                             <div>
-                                <div style="font-size:14px; font-weight:600; color:var(--label);">經典鎏金圓環（預設）</div>
-                                <div style="font-size:11.5px; color:var(--label-tertiary);">鎏金遠山 · 雙圈鐘擺 · 12 格精密刻度</div>
+                                <div style="font-size:14px; font-weight:600; color:var(--label);">經典版面（預設）</div>
+                                <div style="font-size:11.5px; color:var(--label-tertiary);">鎏金圓環 · 目前使用的版面</div>
                             </div>
                         </div>
-                        <div class="theme-check-icon">
+                        <div class="theme-check-icon" id="layoutCheck_classic">
                             <i class="fas fa-check"></i>
                         </div>
                     </div>
-
+                    <div class="theme-card-option" id="layoutOpt_j5" style="margin:0;" onclick="setLayout('j5')">
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            <div style="width:36px; height:36px; border-radius:10px; background:linear-gradient(180deg, #FFFFFF 52%, #55B25F 52%); border:1.2px solid #55B25F; display:flex; align-items:center; justify-content:center; color:#2F7D44; font-size:13px; font-weight:800; flex-shrink:0;">5:42</div>
+                            <div>
+                                <div style="font-size:14px; font-weight:600; color:var(--label);">留白分色（新版）</div>
+                                <div style="font-size:11.5px; color:var(--label-tertiary);">白底大字 · 亮綠下半部 · 滑桿打卡</div>
+                            </div>
+                        </div>
+                        <div class="theme-check-icon" id="layoutCheck_j5">
+                            <i class="fas fa-check"></i>
+                        </div>
+                    </div>
+                    <div style="font-size:11.5px; color:var(--label-tertiary); padding:2px 6px 0;">切換立即生效；新版不合用隨時切回經典版面，打卡資料不受影響。</div>
                 </div>
-            </div>
 
-            <!-- Module 3: Unified Theme Cards List (Apple Inset Grouped) -->
+                <!-- Module 3: Unified Theme Cards List (Apple Inset Grouped) -->
             <div style="margin-bottom:18px;">
                 <div class="editorial-label" style="margin-bottom:8px; padding:0 2px;">介面色彩主題</div>
                 <div style="display:flex; flex-direction:column; gap:8px;">
@@ -6181,11 +6224,30 @@
                 </div>
             </div>
 
-            <!-- Save Action Button -->
-            <button type="button" onclick="saveUserProfileSettings()" class="active-scale"
-                style="width:100%; padding:13px; border-radius:var(--radius); font-size:14px; font-weight:700; background:var(--label); color:var(--bg); border:none; cursor:pointer; font-family:inherit; box-shadow:var(--shadow-button);">
-                完成並儲存
-            </button>
+                            <div style="font-size:11.5px; color:var(--label-tertiary); margin:-8px 2px 18px;">留白分色版面配色固定，主題色在經典版面生效。</div>
+<!-- Module 2: Hero Display Style Selector -->
+            <div style="margin-bottom:16px;">
+                <div class="editorial-label" style="margin-bottom:8px; padding:0 2px;">時數顯示風格</div>
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                    <div class="theme-card-option active" id="profileHeroStyleOpt_classic">
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            <div style="width:34px; height:34px; border-radius:10px; background:radial-gradient(circle, #FFFEFB 0%, #ECE1CE 100%); border:1.2px solid #D9B67A; display:flex; align-items:center; justify-content:center; color:#A9824A; font-size:14px; flex-shrink:0;">
+                                <i class="fas fa-circle-notch"></i>
+                            </div>
+                            <div>
+                                <div style="font-size:14px; font-weight:600; color:var(--label);">經典鎏金圓環（預設）</div>
+                                <div style="font-size:11.5px; color:var(--label-tertiary);">鎏金遠山 · 雙圈鐘擺 · 12 格精密刻度</div>
+                            </div>
+                        </div>
+                        <div class="theme-check-icon">
+                            <i class="fas fa-check"></i>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+                        </div>
         </div>
     </div>
 
@@ -6350,7 +6412,7 @@
                             <span style="font-size:13.5px; font-weight:600; color:var(--label);">👤 右上角頭像＋名字</span>
                             <span style="font-size:11.5px; color:var(--blue); font-weight:600;">開啟 ↗</span>
                         </div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">個人檔案：換大頭照、改名字、填門市員編、換介面主題都在這裡。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">個人檔案：換大頭照、改名字、填門市員編都在這裡；版面與主題色在右上角外觀鈕（頭像旁）。</div>
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator); cursor:pointer;" onclick="closeUserManual(); closeSettings(); switchTab('Today'); openWeatherModal(event);">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -6477,7 +6539,7 @@
                 </div>
 
                 <!-- 5. 個人檔案 -->
-                <div class="section-label">5. 個人檔案：大頭照、名字、員編、主題</div>
+                <div class="section-label">5. 個人檔案與外觀</div>
                 <div class="rounded-xl overflow-hidden mb-5" style="border:0.5px solid var(--separator); background:var(--card);">
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator); cursor:pointer;" onclick="closeUserManual(); closeSettings(); openUserProfileModal();">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -6492,7 +6554,7 @@
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">🎨 換介面主題（5 款）</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">個人檔案下方「介面色彩主題」點了立即換：經典素白／黑曜夜色（深色省電）／竹影青綠／暮光晨紫／暖爐聖誕夜（聖誕裝飾）。時數顯示目前是經典鎏金圓環。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">右上角外觀鈕 →「介面色彩主題」點了立即換：經典素白／黑曜夜色（深色省電）／竹影青綠／暮光晨紫／暖爐聖誕夜（聖誕裝飾）。時數顯示目前是經典鎏金圓環。</div>
                     </div>
                     <div style="padding:12px 16px;">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">💾 記得儲存</div>
@@ -6629,7 +6691,7 @@
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">🎨 版面切換</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">設定裡「版面」可切換經典版面與留白分色新版，切換立即生效、不影響打卡資料；新版打卡改滑桿（圓鈕滑到底才打卡），待辦收進「休息工具」裡，預計下班與已休息時間顯示在工時數字下方；不合用隨時切回。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">右上角外觀鈕（頭像旁）可切換經典版面與留白分色新版、主題色，切換立即生效、不影響打卡資料；新版打卡改滑桿（圓鈕滑到底才打卡），待辦收進「休息工具」裡，預計下班與已休息時間顯示在工時數字下方；不合用隨時切回。</div>
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">💾 改完要儲存</div>
@@ -7099,59 +7161,6 @@
                         <i class="fas fa-chevron-right" style="font-size:11px; color:var(--label-quaternary);"></i>
                     </div>
 
-                </div>
-
-                <!-- 時數顯示風格 (Apple Inset Grouped Style Selector) -->
-                <div class="section-label">時數顯示風格</div>
-                <div class="rounded-xl overflow-hidden mb-5" style="border:0.5px solid var(--separator); background:var(--card); padding:10px; display:flex; flex-direction:column; gap:8px;">
-                    <!-- Option 1: 經典鎏金圓環 -->
-                    <div class="theme-card-option active" id="heroStyleOpt_classic" style="margin:0;">
-                        <div style="display:flex; align-items:center; gap:12px;">
-                            <div style="width:36px; height:36px; border-radius:10px; background:radial-gradient(circle, #FFFEFB 0%, #ECE1CE 100%); border:1.2px solid #D9B67A; display:flex; align-items:center; justify-content:center; color:#A9824A; font-size:15px; flex-shrink:0;">
-                                <i class="fas fa-circle-notch"></i>
-                            </div>
-                            <div>
-                                <div style="font-size:14px; font-weight:600; color:var(--label);">經典鎏金圓環（預設）</div>
-                                <div style="font-size:11.5px; color:var(--label-tertiary);">鎏金遠山 · 雙圈鐘擺 · 12 格精密刻度</div>
-                            </div>
-                        </div>
-                        <div class="theme-check-icon" id="heroStyleCheck_classic">
-                            <i class="fas fa-check"></i>
-                        </div>
-                    </div>
-
-                </div>
-
-                <!-- 版面（v2.12.48：新版先測試，隨時切回經典版） -->
-                <div class="section-label">版面</div>
-                <div class="rounded-xl overflow-hidden mb-5" style="border:0.5px solid var(--separator); background:var(--card); padding:10px; display:flex; flex-direction:column; gap:8px;">
-                    <div class="theme-card-option" id="layoutOpt_classic" style="margin:0;" onclick="setLayout('classic')">
-                        <div style="display:flex; align-items:center; gap:12px;">
-                            <div style="width:36px; height:36px; border-radius:10px; background:radial-gradient(circle, #FFFEFB 0%, #ECE1CE 100%); border:1.2px solid #D9B67A; display:flex; align-items:center; justify-content:center; color:#A9824A; font-size:15px; flex-shrink:0;">
-                                <i class="fas fa-circle-notch"></i>
-                            </div>
-                            <div>
-                                <div style="font-size:14px; font-weight:600; color:var(--label);">經典版面（預設）</div>
-                                <div style="font-size:11.5px; color:var(--label-tertiary);">鎏金圓環 · 目前使用的版面</div>
-                            </div>
-                        </div>
-                        <div class="theme-check-icon" id="layoutCheck_classic">
-                            <i class="fas fa-check"></i>
-                        </div>
-                    </div>
-                    <div class="theme-card-option" id="layoutOpt_j5" style="margin:0;" onclick="setLayout('j5')">
-                        <div style="display:flex; align-items:center; gap:12px;">
-                            <div style="width:36px; height:36px; border-radius:10px; background:linear-gradient(180deg, #FFFFFF 52%, #55B25F 52%); border:1.2px solid #55B25F; display:flex; align-items:center; justify-content:center; color:#2F7D44; font-size:13px; font-weight:800; flex-shrink:0;">5:42</div>
-                            <div>
-                                <div style="font-size:14px; font-weight:600; color:var(--label);">留白分色（新版）</div>
-                                <div style="font-size:11.5px; color:var(--label-tertiary);">白底大字 · 亮綠下半部 · 滑桿打卡</div>
-                            </div>
-                        </div>
-                        <div class="theme-check-icon" id="layoutCheck_j5">
-                            <i class="fas fa-check"></i>
-                        </div>
-                    </div>
-                    <div style="font-size:11.5px; color:var(--label-tertiary); padding:2px 6px 0;">切換立即生效；新版不合用隨時切回經典版面，打卡資料不受影響。</div>
                 </div>
 
                 <!-- 工時與提醒 -->
@@ -10487,6 +10496,7 @@
                 }
                 if (actionText) actionText.textContent = '深吸氣';
                 updateBrushstroke(100, false);
+                if (_layout === 'j5') { const _bf = document.getElementById('j5ProgressFill'); if (_bf) { _bf.style.transitionDuration = '4s'; _bf.style.width = '100%'; } }
                 ZenAudio.playSingingBowl(432, 3.5);
                 if ('vibrate' in navigator) navigator.vibrate([18]);
 
@@ -10505,6 +10515,7 @@
                 }
                 if (actionText) actionText.textContent = '緩呼氣';
                 updateBrushstroke(0, false);
+                if (_layout === 'j5') { const _bf = document.getElementById('j5ProgressFill'); if (_bf) { _bf.style.transitionDuration = '4s'; _bf.style.width = '0%'; } }
                 ZenAudio.playSingingBowl(324, 3.5);
                 if ('vibrate' in navigator) navigator.vibrate([18]);
 
@@ -10553,6 +10564,8 @@
             if (ringContainer) {
                 ringContainer.classList.remove('breathe-mode', 'inhale', 'hold', 'exhale');
             }
+            const _bf2 = document.getElementById('j5ProgressFill');
+            if (_bf2) _bf2.style.transitionDuration = '';
 
             updateDisplay();
         }
@@ -11070,6 +11083,17 @@
             updateJ5SliderLabel();
         }
 
+        function openAppearanceSheet() {
+            const m = document.getElementById('appearanceModal');
+            if (m) m.classList.remove('hidden');
+            if (typeof updateLayoutPickerUI === 'function') updateLayoutPickerUI();
+            if (typeof updateThemePickerUI === 'function') updateThemePickerUI(appSettings.zenTheme || 'christmas');
+            if ('vibrate' in navigator) navigator.vibrate(8);
+        }
+        function closeAppearanceSheet() {
+            const m = document.getElementById('appearanceModal');
+            if (m) m.classList.add('hidden');
+        }
         function openSettings() {
             document.getElementById('workReminderInput').value = appSettings.workReminderMinutes || 120;
             document.getElementById('restReminderInput').value = appSettings.restReminderMinutes || 20;
