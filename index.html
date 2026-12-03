@@ -18092,7 +18092,7 @@
             var out = [];
             (text || '').split('\n').forEach(function (line) {
                 /* v2.12.44：容錯模型格式漂移——全形冒號、條列符號、小寫 fact 都收（舊版漏收＝萃取白做） */
-                var m = line.match(/^\s*(?:[-*•]\s*)?FACT\s*[:：]\s*(.+)$/i);
+                var m = line.match(/^\s*(?:[-*•]\s*)?(?:\d{1,2}[.、)]\s*)?FACT\s*[:：]\s*(.+)$/i); /* v2.12.57：編號條列（1. FACT:）也收 */
                 if (!m) return;
                 var f = m[1].trim();
                 if (f.length >= 3 && f.length <= 80) out.push(f);
@@ -18183,10 +18183,37 @@
         /* ---- 即時查詢意圖偵測＋事實格式化（v2.12：先抓事實再問模型，絕不編） ---- */
         /* v2.12.44：補苗栗／彰化／南投／雲林／屏東＋連江別名（舊版問屏東天氣會默默回高雄）；臺→台正規化（臺北／臺東也認得） */
         var RT_CITIES = ['台北', '新北', '桃園', '新竹', '苗栗', '台中', '彰化', '南投', '雲林', '嘉義', '台南', '高雄', '屏東', '基隆', '宜蘭', '花蓮', '台東', '澎湖', '金門', '馬祖', '連江'];
+        /* v2.12.57：行政區→縣市（舊版問「板橋天氣」認不得、默默回高雄；只收指向明確的區鄉鎮，信義／中山／中正／仁愛／東勢這類多地同名不收） */
+        var RT_CITY_ALIASES = {
+            '士林': '台北', '北投': '台北', '內湖': '台北', '南港': '台北', '文山': '台北', '萬華': '台北', '大安': '台北', '松山': '台北',
+            '板橋': '新北', '三重': '新北', '新莊': '新北', '中和': '新北', '永和': '新北', '新店': '新北', '淡水': '新北', '汐止': '新北', '土城': '新北', '蘆洲': '新北', '樹林': '新北', '林口': '新北', '鶯歌': '新北', '三峽': '新北', '瑞芳': '新北',
+            '中壢': '桃園', '龜山': '桃園', '八德': '桃園', '楊梅': '桃園', '蘆竹': '桃園', '平鎮': '桃園', '龍潭': '桃園', '大溪': '桃園',
+            '竹北': '新竹', '竹東': '新竹', '湖口': '新竹', '新豐': '新竹', '關西': '新竹',
+            '竹南': '苗栗', '頭份': '苗栗', '苑裡': '苗栗', '通霄': '苗栗', '後龍': '苗栗', '大湖': '苗栗', '三義': '苗栗', '南庄': '苗栗',
+            '豐原': '台中', '大里': '台中', '太平': '台中', '清水': '台中', '沙鹿': '台中', '烏日': '台中', '潭子': '台中', '大甲': '台中', '梧棲': '台中', '霧峰': '台中', '大雅': '台中', '新社': '台中',
+            '員林': '彰化', '鹿港': '彰化', '和美': '彰化', '溪湖': '彰化', '北斗': '彰化', '二林': '彰化', '田中': '彰化', '花壇': '彰化',
+            '埔里': '南投', '草屯': '南投', '竹山': '南投', '集集': '南投', '鹿谷': '南投', '魚池': '南投', '水里': '南投',
+            '斗六': '雲林', '虎尾': '雲林', '西螺': '雲林', '北港': '雲林', '斗南': '雲林', '古坑': '雲林', '麥寮': '雲林', '土庫': '雲林',
+            '民雄': '嘉義', '太保': '嘉義', '朴子': '嘉義', '布袋': '嘉義', '大林': '嘉義', '新港': '嘉義', '阿里山': '嘉義', '梅山': '嘉義', '竹崎': '嘉義',
+            '永康': '台南', '仁德': '台南', '歸仁': '台南', '新營': '台南', '麻豆': '台南', '佳里': '台南', '安平': '台南', '善化': '台南', '新化': '台南', '學甲': '台南', '玉井': '台南', '關廟': '台南',
+            '鳳山': '高雄', '左營': '高雄', '楠梓': '高雄', '小港': '高雄', '前鎮': '高雄', '苓雅': '高雄', '三民': '高雄', '岡山': '高雄', '旗山': '高雄', '美濃': '高雄', '林園': '高雄', '大寮': '高雄', '仁武': '高雄', '鳥松': '高雄', '五甲': '高雄', '鼓山': '高雄', '旗津': '高雄', '大樹': '高雄', '路竹': '高雄', '橋頭': '高雄', '六龜': '高雄',
+            '潮州': '屏東', '東港': '屏東', '恆春': '屏東', '內埔': '屏東', '萬丹': '屏東', '枋寮': '屏東', '林邊': '屏東', '佳冬': '屏東', '琉球': '屏東', '三地門': '屏東', '霧台': '屏東',
+            '七堵': '基隆', '暖暖': '基隆', '安樂': '基隆',
+            '羅東': '宜蘭', '礁溪': '宜蘭', '蘇澳': '宜蘭', '頭城': '宜蘭', '冬山': '宜蘭', '三星': '宜蘭', '南澳': '宜蘭',
+            '吉安': '花蓮', '玉里': '花蓮', '新城': '花蓮', '壽豐': '花蓮', '鳳林': '花蓮', '光復': '花蓮', '瑞穗': '花蓮', '富里': '花蓮',
+            '卑南': '台東', '關山': '台東', '池上': '台東', '東河': '台東', '長濱': '台東', '鹿野': '台東', '太麻里': '台東', '綠島': '台東', '蘭嶼': '台東',
+            '馬公': '澎湖', '白沙': '澎湖', '西嶼': '澎湖', '望安': '澎湖', '七美': '澎湖',
+            '金城': '金門', '金湖': '金門', '金沙': '金門', '烈嶼': '金門',
+            '南竿': '馬祖', '北竿': '馬祖', '東引': '馬祖', '莒光': '馬祖'
+        };
         function cityNamedIn(text) {
             var t = String(text || '').replace(/臺/g, '台');
             for (var i = 0; i < RT_CITIES.length; i++) {
                 if (t.indexOf(RT_CITIES[i]) !== -1) return RT_CITIES[i];
+            }
+            var aliasKeys = Object.keys(RT_CITY_ALIASES);
+            for (var j = 0; j < aliasKeys.length; j++) {
+                if (t.indexOf(aliasKeys[j]) !== -1) return RT_CITY_ALIASES[aliasKeys[j]];
             }
             return null;
         }
@@ -18207,7 +18234,7 @@
             return false;
         }
         function extractNewsQuery(text) {
-            var q = text.replace(/新聞|頭條|今天|最新|消息|發生|什麼事|有|什麼|請問|幫我|查|一下|的|嗎|？|\?|！|!/g, '').trim();
+            var q = text.replace(/新聞|頭條|今天|最近|這幾天|最新|消息|發生|什麼事|大事|熱門|話題|有|什麼|請問|幫我|查|一下|的|嗎|？|\?|！|!/g, '').trim(); /* v2.12.57：最近／大事／熱門也清掉，查詢詞才乾淨 */
             return (q && q.length <= 20) ? q : '';
         }
         function detectRealtime(text, kind) {
@@ -18215,7 +18242,7 @@
             if (kind === 'weather') return { kind: 'weather', city: extractCity(text) };
             if (kind === 'fx') return { kind: 'fx', fx: extractFx(text) };
             if (kind === 'twstock') { var tws = extractTwstock(text); return tws ? { kind: 'twstock', symbol: tws.symbol } : null; }
-            if (/新聞|頭條|今天發生|最新消息|發生什麼事/.test(text)) return { kind: 'news', q: extractNewsQuery(text) };
+            if (/新聞|頭條|今天發生|最新消息|發生什麼事|有什麼大事|今天.*大事|最近.*大事|熱門話題|熱門新聞/.test(text)) return { kind: 'news', q: extractNewsQuery(text) }; /* v2.12.57：「今天有什麼大事」也算新聞（熱門單獨不算，店很熱門不誤觸發） */
             if (detectWeather(text)) return { kind: 'weather', city: extractCity(text) };
             var fxd = detectFx(text);
             if (fxd) return { kind: 'fx', fx: fxd };
@@ -18258,7 +18285,7 @@
             { code: 'GBP', names: ['英鎊'] },
             { code: 'HKD', names: ['港幣', '港元'] },
             { code: 'AUD', names: ['澳幣', '澳元'] },
-            { code: 'KRW', names: ['韓元', '韓幣'] },
+            { code: 'KRW', names: ['韓元', '韓幣', '韓圜'] }, /* v2.12.57：韓圜也認得 */
             { code: 'SGD', names: ['新幣', '新加坡幣'] },
             { code: 'CAD', names: ['加幣', '加元'] },
             { code: 'THB', names: ['泰銖', '泰幣'] },
@@ -18300,7 +18327,7 @@
                 var rest = text.slice(m.index + m[0].length, m.index + m[0].length + 8);
                 if (/^[年月點天週]/.test(rest) || /^日(?![圓幣])/.test(rest)) continue; /* 日圓／日幣的日不是日期 */
                 var nearCurrency = FX_CURRENCIES.some(function (c) { return c.names.some(function (n) { return rest.indexOf(n) !== -1; }); })
-                    || /\b(USD|JPY|EUR|CNY|GBP|HKD|AUD|KRW|SGD|CAD|THB|TWD)\b/i.test(rest) || /^[元塊]/.test(rest);
+                    || /\b(USD|JPY|EUR|CNY|GBP|HKD|AUD|KRW|SGD|CAD|THB|TWD|RMB|NTD)\b/i.test(rest) || /^[元塊]/.test(rest);
                 if (!/[萬千百]$/.test(m[0]) && !nearCurrency) continue;
                 var cv = cnAmountToInt(m[0]);
                 if (cv > 0) return cv;
@@ -18315,8 +18342,10 @@
                     if (i !== -1) found.push({ code: c.code, i: i });
                 });
             });
-            var codeRe = /\b(USD|JPY|EUR|CNY|GBP|HKD|AUD|KRW|SGD|CAD|THB|TWD)\b/gi, cm;
-            while ((cm = codeRe.exec(text)) !== null) found.push({ code: cm[1].toUpperCase(), i: cm.index });
+            var codeRe = /\b(USD|JPY|EUR|CNY|GBP|HKD|AUD|KRW|SGD|CAD|THB|TWD|RMB|NTD)\b/gi, cm;
+            /* v2.12.57：RMB＝人民幣、NTD＝台幣（舊版「100 RMB換台幣」誤算成台幣換美金） */
+            var CODE_ALIAS = { RMB: 'CNY', NTD: 'TWD' };
+            while ((cm = codeRe.exec(text)) !== null) { var cc = cm[1].toUpperCase(); found.push({ code: CODE_ALIAS[cc] || cc, i: cm.index }); }
             found.sort(function (a, b) { return a.i - b.i; });
             var amount = extractFxAmount(text);
             if (!found.length) return { base: 'USD', target: 'TWD', amount: amount };
@@ -18326,8 +18355,8 @@
             return { base: first, target: other, amount: amount };
         }
         function detectFx(text) {
-            if (/匯率|換算|換多少|等於多少|兌換|美金|美元|日圓|日幣|歐元|人民幣|英鎊|港幣|澳幣|韓元|新幣|加幣|泰銖|泰幣|台幣/.test(text)) return extractFx(text);
-            if (/\b(USD|JPY|EUR|CNY|GBP|HKD|AUD|KRW|SGD|CAD|THB|TWD)\b/i.test(text)) return extractFx(text);
+            if (/匯率|換算|換多少|等於多少|兌換|美金|美元|日圓|日幣|歐元|人民幣|英鎊|港幣|澳幣|韓元|韓圜|新幣|加幣|泰銖|泰幣|台幣/.test(text)) return extractFx(text);
+            if (/\b(USD|JPY|EUR|CNY|GBP|HKD|AUD|KRW|SGD|CAD|THB|TWD|RMB|NTD)\b/i.test(text)) return extractFx(text);
             return null;
         }
         function fmtNum(n, digits) {
@@ -18353,9 +18382,9 @@
         var TW_STOCKS = [
             { code: '2330', names: ['台積電'] },
             { code: '0050', names: ['元大台灣50', '台灣50'] },
-            { code: '00631L', names: ['台灣50正2', '00631L'] },
-            { code: '00646', names: ['00646'] },
-            { code: '00935', names: ['00935'] },
+            { code: '00631L', names: ['台灣50正2', '元大台灣50正2', '00631L'] }, /* v2.12.57：全名元大台灣50正2比元大台灣50長一字，舊版同長被 0050 搶走 */
+            { code: '00646', names: ['00646', '元大S&P500', 'S&P500', '標普500'] },
+            { code: '00935', names: ['00935', '野村台灣新科技50'] },
             { code: '2454', names: ['聯發科'] },
             { code: '2317', names: ['鴻海'] },
             { code: '2308', names: ['台達電'] },
@@ -18385,7 +18414,17 @@
             { code: '2301', names: ['光寶科'] },
             { code: '2376', names: ['技嘉'] },
             { code: '3711', names: ['日月光投控', '日月光'] },
-            { code: '2207', names: ['和泰車'] }
+            { code: '2207', names: ['和泰車'] },
+            /* v2.12.57 補常見具名股票／高息 ETF（代號已逐一用證交所 STOCK_DAY 核實名稱） */
+            { code: '00919', names: ['群益台灣精選高息'] },
+            { code: '00929', names: ['復華台灣科技優息'] },
+            { code: '00940', names: ['元大台灣價值高息'] },
+            { code: '006208', names: ['富邦台50'] },
+            { code: '00713', names: ['元大台灣高息低波'] },
+            { code: '2884', names: ['玉山金'] },
+            { code: '2892', names: ['第一金'] },
+            { code: '2880', names: ['華南金'] },
+            { code: '5871', names: ['中租'] }
         ];
         function extractTwstock(text) {
             var t = String(text || '').replace(/臺/g, '台');
@@ -18417,7 +18456,7 @@
             /* v2.12.44：具名股票放寬問法（多少錢／幾塊／如何，查得到事實、餵給模型不傷）；
                純數字代號收緊（拿掉「價格」，舊版「冰箱價格 25900」誤觸發台股查詢、查無代號就整句失敗） */
             if (s.named) {
-                return /收盤|股價|漲|跌|行情|價格|台股|收多少|現在多少|今天多少|多少錢|幾塊|多少元|一股|如何|怎樣/.test(text) ? { kind: 'twstock', symbol: s.symbol } : null;
+                return /收盤|股價|漲|跌|行情|價格|台股|收多少|現在多少|今天多少|多少錢|幾塊|多少元|一股|如何|怎樣|表現|多少(?!人|員工|年|歲|天|個|次)/.test(text) ? { kind: 'twstock', symbol: s.symbol } : null; /* v2.12.57：具名補「多少／表現」（多少人／多少員工不算股價） */
             }
             return /收盤|股價|漲|跌|行情|台股|收多少|現在多少|今天多少|一股/.test(text) ? { kind: 'twstock', symbol: s.symbol } : null;
         }
@@ -18840,10 +18879,10 @@
         }
         /* 中文數字轉阿拉伯：支援 一～九十九（十、十一、二十、二十五、三十） */
         function cnNumToInt(cn) {
-            var D = { '一': 1, '二': 2, '兩': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
+            var D = { '零': 0, '一': 1, '二': 2, '兩': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 }; /* v2.12.57：零點也認得（舊版 D[cn]||NaN 把 0 吃掉） */
             if (/^\d+$/.test(cn)) return parseInt(cn, 10);
             var t = cn.indexOf('十');
-            if (t === -1) return D[cn] || NaN;
+            if (t === -1) return (D[cn] != null ? D[cn] : NaN);
             var tens = t === 0 ? 1 : (D[cn[t - 1]] || NaN);
             if (isNaN(tens)) return NaN;
             var ones = (t + 1 < cn.length) ? (D[cn[t + 1]] || 0) : 0;
@@ -18851,16 +18890,18 @@
         }
         /* 把「三點」「三十分鐘」「兩小時」這類中文數字先轉成阿拉伯數字，時間解析只認阿拉伯數字 */
         function normalizeCnTime(s) {
-            return s.replace(/([一二兩三四五六七八九十]+)\s*(?:個\s*)?(點|小時|分(?:鐘)?)/g, function (all, num, unit) {
+            return s.replace(/([零一二兩三四五六七八九十]+)\s*(?:個\s*)?(點|小時|分(?:鐘)?)/g, function (all, num, unit) {
                 var n = cnNumToInt(num);
                 return isNaN(n) ? all : (n + unit);
             });
         }
         function periodToHour(period, h) {
-            if (period === '上午' || period === '早上') return h === 12 ? 0 : h;
+            if (period === '上午' || period === '早上' || period === '今早' || period === '今晨') return h === 12 ? 0 : h;
+            if (period === '凌晨') return h === 12 ? 0 : h; /* v2.12.57：凌晨十二點 = 00:00（舊版排成中午 12:00） */
             if (period === '中午') return h < 11 ? h + 12 : h; /* 中午 1 點 = 13:00，中午 12 點 = 12:00 */
             if (period === '下午') return h < 12 ? h + 12 : h;
-            if (period === '晚上') return h === 12 ? 0 : (h < 12 ? h + 12 : h);
+            if (period === '傍晚') return h < 12 ? h + 12 : h; /* v2.12.57：傍晚 6 點 = 18:00 */
+            if (period === '晚上' || period === '今晚') return h === 12 ? 0 : (h < 12 ? h + 12 : h); /* v2.12.57：今晚 8 點 = 20:00（舊版排成早上 8:00） */
             return h;
         }
         function fmtRemindTime(at) {
@@ -18877,9 +18918,9 @@
             var now = new Date();
             var s = normalizeCnTime((text || '').trim());
             var m, at, rest, moved = false;
-            function clockToday(h, min, tomorrow) {
+            function clockToday(h, min, dayOffset) {
                 var d = new Date(now);
-                if (tomorrow) d.setDate(d.getDate() + 1);
+                if (dayOffset) d.setDate(d.getDate() + dayOffset);
                 d.setHours(h, min, 0, 0);
                 return d.getTime();
             }
@@ -18901,30 +18942,44 @@
                 if (mm <= 0 || mm > 7 * 24 * 60) return { error: '提醒時間要在 1 分鐘～7 天內。' };
                 at = Date.now() + mm * 60000;
                 rest = s.replace(m[0], ' ');
-            } else if ((m = s.match(/明\s*天\s*(?:(上午|早上|中午|下午|晚上)\s*)?(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分|半)?)?/))) {
+            } else if ((m = s.match(/後\s*天\s*(?:(上午|早上|中午|下午|傍晚|晚上|凌晨)\s*)?(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分|半)?)?/))) {
+                /* v2.12.57：後天也認得（舊版「後天9點」排成今天、已過還被推去明天） */
+                var h0 = periodToHour(m[1] || '', +m[2]);
+                var min0 = m[3] != null ? +m[3] : (m[4] != null ? +m[4] : (m[0].indexOf('半') !== -1 ? 30 : 0));
+                if (h0 < 0 || h0 > 23 || min0 < 0 || min0 > 59) return { error: '這個時間我看不懂，再說一次，例如「提醒我後天 9:00 打卡」。' };
+                at = clockToday(h0, min0, 2);
+                rest = s.replace(m[0], ' ');
+            } else if ((m = s.match(/明\s*天\s*(?:(上午|早上|中午|下午|傍晚|晚上|凌晨)\s*)?(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分|半)?)?/))) {
                 var h1 = periodToHour(m[1] || '', +m[2]);
                 var min1 = m[3] != null ? +m[3] : (m[4] != null ? +m[4] : (m[0].indexOf('半') !== -1 ? 30 : 0));
                 if (h1 < 0 || h1 > 23 || min1 < 0 || min1 > 59) return { error: '這個時間我看不懂，再說一次，例如「提醒我明天 9:00 打卡」。' };
-                at = clockToday(h1, min1, true);
+                at = clockToday(h1, min1, 1);
                 rest = s.replace(m[0], ' ');
-            } else if ((m = s.match(/(上午|早上|中午|下午|晚上)\s*(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分|半)?)?/))) {
+            } else if ((m = s.match(/(明早|明晨|明晚)\s*(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分|半)?)?/))) {
+                /* v2.12.57：明早／明晚也認得（舊版「明晚8點」排成今天早上 8:00） */
+                var h5 = periodToHour(m[1] === '明晚' ? '晚上' : '早上', +m[2]);
+                var min5 = m[3] != null ? +m[3] : (m[4] != null ? +m[4] : (m[0].indexOf('半') !== -1 ? 30 : 0));
+                if (h5 < 0 || h5 > 23 || min5 < 0 || min5 > 59) return { error: '這個時間我看不懂，再說一次，例如「提醒我明晚 8:00 買東西」。' };
+                at = clockToday(h5, min5, 1);
+                rest = s.replace(m[0], ' ');
+            } else if ((m = s.match(/(上午|早上|今早|今晨|中午|下午|傍晚|晚上|今晚|凌晨)\s*(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分|半)?)?/))) {
                 var h2 = periodToHour(m[1], +m[2]);
                 var min2 = m[3] != null ? +m[3] : (m[4] != null ? +m[4] : (m[0].indexOf('半') !== -1 ? 30 : 0));
                 if (h2 < 0 || h2 > 23 || min2 < 0 || min2 > 59) return { error: '這個時間我看不懂，再說一次，例如「提醒我下午三點開會」。' };
-                at = clockToday(h2, min2, false);
+                at = clockToday(h2, min2, 0);
                 if (at <= Date.now()) { at += 24 * 3600000; moved = true; }
                 rest = s.replace(m[0], ' ');
             } else if ((m = s.match(/(\d{1,2})[：:](\d{2})/))) {
                 var h3 = +m[1], min3 = +m[2];
                 if (h3 < 0 || h3 > 23 || min3 < 0 || min3 > 59) return { error: '這個時間我看不懂，再說一次，例如「提醒我 18:00 下班打卡」。' };
-                at = clockToday(h3, min3, false);
+                at = clockToday(h3, min3, 0);
                 if (at <= Date.now()) { at += 24 * 3600000; moved = true; }
                 rest = s.replace(m[0], ' ');
             } else if ((m = s.match(/(\d{1,2})\s*點(?:\s*(\d{1,2})\s*分|半)?/))) {
                 var h4 = +m[1];
                 var min4 = m[2] != null ? +m[2] : (m[0].indexOf('半') !== -1 ? 30 : 0);
                 if (h4 < 0 || h4 > 23 || min4 < 0 || min4 > 59) return { error: '這個時間我看不懂，再說一次，例如「提醒我 6 點打卡」。' };
-                at = clockToday(h4, min4, false);
+                at = clockToday(h4, min4, 0);
                 if (at <= Date.now()) { at += 24 * 3600000; moved = true; }
                 rest = s.replace(m[0], ' ');
             } else {
