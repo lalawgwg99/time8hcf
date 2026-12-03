@@ -4800,8 +4800,9 @@
     html[data-layout="j5"] #userProfileBtn .fa-sliders { color: rgba(255,255,255,.85) !important; }
     /* glance：天氣＋待辦置頂放大 */
     html[data-layout="j5"] #tabToday .today-glance-bar {
+        display: flex; width: 100%; box-sizing: border-box;
         background: transparent; border: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
-        padding: 10px 2px 2px; margin: 2px 0 12px; align-items: flex-start; gap: 26px;
+        padding: 10px 0 2px; margin: 2px 0 12px; align-items: flex-start; gap: 26px;
     }
     html[data-layout="j5"] #tabToday .glance-divider { display: none; }
     html[data-layout="j5"] #ringWeatherBadge { order: 1; flex-direction: column; align-items: flex-start; gap: 1px; }
@@ -4837,12 +4838,12 @@
     html[data-layout="j5"] #tabToday #progressText { font-size: 14px; font-weight: 600; color: #3E6B52; }
     html[data-layout="j5"] #tabToday #progressText::before { content: "·"; margin-right: 6px; color: #A9BFAF; }
     /* action：去卡片、藏狀態列、滑桿打卡 */
-    html[data-layout="j5"] #tabToday .action-card { background: transparent; border: none; box-shadow: none; padding: 12px 2px 10px; }
+    html[data-layout="j5"] #tabToday .action-card { background: transparent; border: none; box-shadow: none; padding: 12px 0 10px; }
     html[data-layout="j5"] #tabToday .action-card .status-row { display: none; }
     html[data-layout="j5"] #tabToday #punchBtn, html[data-layout="j5"] #tabToday #swipeTrack { display: none !important; }
     html[data-layout="j5"] #tabToday .task-input-zen { background: transparent; border: none; border-bottom: 1.5px solid #55B25F; border-radius: 0; color: #263F39; text-align: center; }
     html[data-layout="j5"] #tabToday .current-task-pill { background: #EAF4EB; color: #2F7D44; }
-    html[data-layout="j5"] #j5Slider { display: block; position: relative; height: 64px; margin: 12px 2px 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
+    html[data-layout="j5"] #j5Slider { display: block; position: relative; height: 64px; margin: 12px 0 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
     html[data-layout="j5"] #j5Slider::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); height: 6px; border-radius: 99px; background: #EAF4EB; }
     html[data-layout="j5"] .j5-slider-fill { position: absolute; left: 0; top: 50%; transform: translateY(-50%); height: 6px; width: 0; border-radius: 99px; background: #55B25F; }
     html[data-layout="j5"] .j5-slider-knob {
@@ -4869,6 +4870,19 @@
     html[data-layout="j5"] #j5GreenField #punchRecords > div { background: transparent !important; border: none !important; padding: 14px 0 !important; margin-bottom: 8px !important; border-radius: 0 !important; }
     html[data-layout="j5"] #j5StagesBlock > div:first-child { margin-bottom: 18px !important; }
     html[data-layout="j5"] .j5-cal-wrap { margin-top: 16px; }
+    /* 核心資訊列：預計下班/預計休息/已休息（短字） */
+    #j5CoreLine { display: none; }
+    html[data-layout="j5"] #j5CoreLine { display: block; text-align: center; font-size: 15px; font-weight: 600; color: #3E6B52; margin-top: 8px; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+    html[data-layout="j5"] #j5CoreLine.j5-core-warn { color: #C0392B; font-weight: 800; }
+    html[data-layout="j5"] #ongoingHint.status-overtime #liveStatusText { color: #C0392B; font-weight: 800; }
+    /* 對齊：階段標題文字與階段時間同欄（16px） */
+    html[data-layout="j5"] #j5GreenField .editorial-label { padding-left: 16px; }
+    /* 待辦移入休息工具：整列卡片，文字欄與休息標題對齊（47px），數字右緣與 chevron 對齊 */
+    html[data-layout="j5"] #j5RestWrap #ringNotesBtn { display: flex; flex-direction: row; align-items: center; gap: 13px; width: 100%; background: rgba(255,255,255,.16); border: none; border-radius: 16px; padding: 15px 16px; margin-top: 12px; color: #FFFFFF; cursor: pointer; font-family: inherit; text-align: left; }
+    html[data-layout="j5"] #j5RestWrap #ringNotesBtn > i { order: 1; display: block !important; width: 18px; text-align: center; flex-shrink: 0; font-size: 18px !important; color: #FFFFFF !important; }
+    html[data-layout="j5"] #j5RestWrap #ringNotesBtn > span:not(.j5-only) { display: none !important; }
+    html[data-layout="j5"] #j5RestWrap #ringNotesBtn .j5-glance-caption { order: 2; display: block; font-size: 15px; font-weight: 700; color: #FFFFFF; }
+    html[data-layout="j5"] #j5RestWrap #j5TodoCount { order: 3; display: block; margin-left: auto; font-size: 20px; font-weight: 800; color: #FFFFFF; }
     html[data-layout="j5"] #j5RestWrap { margin-top: 24px; }
     html[data-layout="j5"] .j5-rest-head {
         display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer;
@@ -5120,6 +5134,7 @@
                             </div>
                             <div id="progressText" class="ring-target-info">目標 8 小時</div>
                         </div>
+                        <div id="j5CoreLine" aria-live="polite"></div>
                     </div>
 
                 </div>
@@ -6599,7 +6614,7 @@
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">🎨 版面切換</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">設定裡「版面」可切換經典版面與留白分色新版，切換立即生效、不影響打卡資料；新版打卡改滑桿（圓鈕滑到底才打卡），不合用隨時切回。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">設定裡「版面」可切換經典版面與留白分色新版，切換立即生效、不影響打卡資料；新版打卡改滑桿（圓鈕滑到底才打卡），待辦收進「休息工具」裡，預計下班與已休息時間顯示在工時數字下方；不合用隨時切回。</div>
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">💾 改完要儲存</div>
@@ -10860,6 +10875,7 @@
         let _layout = 'classic';
         let _j5Built = false;
         let _j5Marker = null;
+        let _j5TodoMarker = null;
 
         function updateLayoutPickerUI() {
             ['classic', 'j5'].forEach(k => {
@@ -10884,12 +10900,18 @@
             restWrap.id = 'j5RestWrap';
             restWrap.innerHTML = '<button type="button" class="j5-rest-head" onclick="toggleJ5Rest()" aria-label="展開或收合休息工具">' +
                 '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/></svg>' +
-                '<span><span class="j5-rest-title">休息工具</span><br><span class="j5-rest-cap">深呼吸 · 閱讀 · 功德</span></span>' +
+                '<span><span class="j5-rest-title">休息工具</span><br><span class="j5-rest-cap" id="j5RestSub">深呼吸 · 閱讀 · 功德</span></span>' +
                 '<span class="j5-rest-chev"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></span></button>' +
                 '<div class="j5-rest-body"></div>';
             if (notice) field.appendChild(notice);
             field.appendChild(stagesBlock);
             field.appendChild(restWrap);
+            const todoBtn = document.getElementById('ringNotesBtn');
+            if (todoBtn) {
+                _j5TodoMarker = document.createComment('j5-todo-anchor');
+                todoBtn.parentElement.insertBefore(_j5TodoMarker, todoBtn);
+                restWrap.querySelector('.j5-rest-body').appendChild(todoBtn);
+            }
             restWrap.querySelector('.j5-rest-body').appendChild(restBar);
             field.appendChild(calWrap);
             _j5Built = true;
@@ -10903,6 +10925,12 @@
             const notice = document.getElementById('dailyPetRewardNotice');
             const calWrap = document.getElementById('addCalendarBtn').parentElement;
             const restBar = document.getElementById('zenRestBar');
+            const todoBtn = document.getElementById('ringNotesBtn');
+            if (todoBtn && _j5TodoMarker && _j5TodoMarker.parentElement) {
+                _j5TodoMarker.parentElement.insertBefore(todoBtn, _j5TodoMarker);
+                _j5TodoMarker.remove();
+                _j5TodoMarker = null;
+            }
             const actionCard = document.querySelector('#tabToday .action-card');
             if (actionCard && restBar) actionCard.appendChild(restBar);
             stagesBlock.removeAttribute('id');
@@ -11254,8 +11282,11 @@
             } else {
                 badge.classList.add('hidden');
             }
+            const _j5Pend = (notes.todos || []).filter(t => !t.done).length;
             const _j5Cnt = document.getElementById('j5TodoCount');
-            if (_j5Cnt) _j5Cnt.textContent = (notes.todos || []).filter(t => !t.done).length;
+            if (_j5Cnt) _j5Cnt.textContent = _j5Pend;
+            const _j5Sub = document.getElementById('j5RestSub');
+            if (_j5Sub) _j5Sub.textContent = '深呼吸 · 閱讀 · 功德' + (_j5Pend > 0 ? ' · 待辦 ' + _j5Pend : '');
         }
 
         function escapeHtml(text) {
@@ -16837,6 +16868,25 @@
                     if (result.total >= targetMin) _pt.textContent = '已達標，可以下班了';
                     else if (result.isOngoing || punchRecords.length > 0) _pt.textContent = `還差 ${remObj.h} 小時 ${Math.round(remObj.m)} 分`;
                     else _pt.textContent = `目標 ${appSettings.targetHours || 8} 小時`;
+                }
+                // v2.12.50 核心資訊列（對齊經典版 status-row/progressInfo，短字版）
+                const _coreEl = document.getElementById('j5CoreLine');
+                if (_coreEl) {
+                    const _fmtT = d => d.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false });
+                    let _core = '', _warn = false;
+                    if (result.isOngoing && lastRecord) {
+                        const _restAt = new Date(new Date(lastRecord.time).getTime() + (appSettings.workReminderMinutes || 120) * 60000);
+                        if (Date.now() > _restAt.getTime()) { _core = '工作過久 · 請立即休息'; _warn = true; }
+                        else if (remainingMin > 0) _core = `預計下班 ${_fmtT(new Date(Date.now() + remainingMin * 60000))} · 預計休息 ${_fmtT(_restAt)}`;
+                        else _core = `已滿 ${appSettings.targetHours || 8} 小時 · 預計休息 ${_fmtT(_restAt)}`;
+                    } else if (punchRecords.length > 0) {
+                        const _last = punchRecords[punchRecords.length - 1];
+                        const _rm = Math.max(0, Math.floor((Date.now() - new Date(_last.time).getTime()) / 60000));
+                        _core = _rm > 0 ? `已休息 ${_rm >= 60 ? Math.floor(_rm / 60) + ' 小時' + (_rm % 60 ? ' ' + (_rm % 60) + ' 分' : '') : _rm + ' 分'}` : '段落休息';
+                    }
+                    _coreEl.textContent = _core;
+                    _coreEl.style.display = _core ? '' : 'none';
+                    _coreEl.classList.toggle('j5-core-warn', _warn);
                 }
             }
 
