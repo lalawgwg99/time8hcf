@@ -8,6 +8,14 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="工時紀錄">
+    <script>
+        /* v2.12.51 版面預載：開 App 先套用已選版面，避免經典版閃一下才切換 */
+        try {
+            var _preLayout = JSON.parse(localStorage.getItem('appSettings') || '{}');
+            document.documentElement.setAttribute('data-layout', _preLayout.layout === 'j5' ? 'j5' : 'classic');
+        } catch (e) { document.documentElement.setAttribute('data-layout', 'classic'); }
+        setTimeout(function () { document.documentElement.classList.add('layout-ready'); }, 1500);
+    </script>
     <meta name="description" content="簡潔的工時追蹤工具，記錄每日上下班時間，查看週統計。">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <title>工時紀錄</title>
@@ -4855,7 +4863,14 @@
     html[data-layout="j5"] .j5-slider-hint { position: absolute; left: 74px; top: 50%; transform: translateY(-50%); font-size: 12px; font-weight: 600; color: #A9BFAF; letter-spacing: .18em; }
     html[data-layout="j5"] .j5-slider-label { position: absolute; right: 74px; top: 50%; transform: translateY(-50%); font-size: 18px; font-weight: 800; color: #2F7D44; letter-spacing: .08em; }
     /* 綠色下半部：工作階段起全入綠底 */
-    html[data-layout="j5"] #tabToday { display: flex; flex-direction: column; }
+    html[data-layout="j5"] #tabToday.active { display: flex; flex-direction: column; }
+    html[data-layout="j5"] #tabNews, html[data-layout="j5"] #tabAppliance { padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 16px); }
+    html[data-layout="j5"]:not(.layout-ready) #tabToday { visibility: hidden; }
+    /* v2.12.51 穩定性：彈窗定位與隱藏不依賴 Tailwind CDN（CDN 失效時設定等彈窗仍直接跳出） */
+    .hidden { display: none !important; }
+    .fixed { position: fixed; }
+    .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+    .z-50 { z-index: 50; }
     html[data-layout="j5"] main { padding-bottom: 0 !important; }
     html[data-layout="j5"] #j5GreenField {
         background: #55B25F; margin: 28px -24px 0; padding: 26px 24px calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 30px); flex: 1;
@@ -10952,8 +10967,17 @@
         function applyLayout(key) {
             _layout = (key === 'j5') ? 'j5' : 'classic';
             document.documentElement.setAttribute('data-layout', _layout);
-            if (_layout === 'j5' && !_j5Built) buildJ5Field();
-            if (_layout === 'classic' && _j5Built) teardownJ5Field();
+            try {
+                if (_layout === 'j5' && !_j5Built) buildJ5Field();
+                if (_layout === 'classic' && _j5Built) teardownJ5Field();
+            } catch (e) {
+                // 版面建置失敗時退回經典版，避免半套畫面
+                _layout = 'classic';
+                document.documentElement.setAttribute('data-layout', 'classic');
+                try { teardownJ5Field(); } catch (e2) {}
+                _j5Built = false;
+            }
+            document.documentElement.classList.add('layout-ready');
             updateLayoutPickerUI();
             if (typeof initJ5Slider === 'function') initJ5Slider();
             if (typeof updateDisplay === 'function') updateDisplay();
@@ -11007,7 +11031,11 @@
                 _j5Sliding = true;
                 knob.classList.remove('snap');
                 maxX = track.clientWidth - knob.offsetWidth;
+                // 整條軌道都能起拖：圓鈕先跳到手指位置再跟隨
+                const rect = track.getBoundingClientRect();
+                curX = Math.max(0, Math.min(maxX, e.clientX - rect.left - knob.offsetWidth / 2));
                 startX = e.clientX - curX;
+                setKnob(curX);
                 try { track.setPointerCapture(e.pointerId); } catch (err) {}
                 e.preventDefault();
             }
@@ -11032,7 +11060,7 @@
                     reset(true);
                 }
             }
-            knob.addEventListener('pointerdown', onDown);
+            track.addEventListener('pointerdown', onDown);
             track.addEventListener('pointermove', onMove);
             track.addEventListener('pointerup', onUp);
             track.addEventListener('pointercancel', onUp);
