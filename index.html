@@ -4818,6 +4818,21 @@
         mask-image: linear-gradient(to bottom, #000 calc(var(--j5SkyH, 55vh) - 70px), transparent var(--j5SkyH, 55vh));
     }
     html[data-layout="j5"] body.weatherling-active #weatherlingCanvas { opacity: .92; }
+    /* 公告橫幅（v2.12.55） */
+    .announce-banner { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 62px); left: 16px; right: 16px; max-width: 560px; margin: 0 auto; z-index: 45; background: var(--card); border: 0.5px solid var(--separator); border-left: 4px solid var(--green, #34C759); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.14); padding: 13px 40px 13px 14px; transform: translateY(-16px); opacity: 0; transition: transform .35s ease, opacity .35s ease; overflow: hidden; }
+    .announce-banner.show { transform: translateY(0); opacity: 1; }
+    .announce-main { display: flex; align-items: flex-start; gap: 9px; cursor: pointer; }
+    .announce-tag { flex-shrink: 0; font-size: 11px; font-weight: 800; letter-spacing: .08em; color: #FFFFFF; background: var(--green, #34C759); border-radius: 999px; padding: 3px 9px; margin-top: 1px; }
+    .announce-text { font-size: 14.5px; font-weight: 600; line-height: 1.5; color: var(--label); }
+    .announce-close { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; border: none; background: var(--fill-secondary); color: var(--label-tertiary); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .announce-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(0,0,0,.06); }
+    .announce-progress span { display: block; height: 100%; width: 100%; background: var(--green, #34C759); transform-origin: left center; }
+    .announce-banner.show .announce-progress span { animation: announceCountdown 10s linear forwards; }
+    @keyframes announceCountdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+    html[data-layout="j5"] .announce-banner { background: #EAF4EB; border-color: rgba(47,125,68,.18); border-left-color: #55B25F; }
+    html[data-layout="j5"] .announce-tag { background: #55B25F; }
+    html[data-layout="j5"] .announce-text { color: #263F39; }
+    html[data-layout="j5"] .announce-progress span { background: #55B25F; }
     html[data-layout="j5"] #headerUserName { color: #FFFFFF !important; }
     html[data-layout="j5"] #headerAvatarContainer { background: rgba(255,255,255,.28) !important; box-shadow: none !important; }
     html[data-layout="j5"] #userProfileBtn .fa-sliders { color: rgba(255,255,255,.85) !important; }
@@ -4971,6 +4986,18 @@
                 </button>
             </div>
         </header>
+
+        <!-- 公告橫幅（v2.12.55：每日工時目標 7.8 提醒，每天一次、10 秒自動關閉） -->
+        <div id="announceBanner" class="announce-banner hidden" role="alert">
+            <div class="announce-main" onclick="announceBannerTap()">
+                <span class="announce-tag">公告</span>
+                <span class="announce-text">請去設定裡面將每日工時目標調整成 7.8 小時（7 小時 48 分）</span>
+            </div>
+            <button type="button" class="announce-close" onclick="dismissAnnounceBanner()" aria-label="關閉公告">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+            <div class="announce-progress"><span id="announceProgressBar"></span></div>
+        </div>
 
         <!-- Main Content: Three Tabs -->
         <main
@@ -7176,7 +7203,7 @@
                     <div class="p-4 flex items-center justify-between" style="border-bottom:0.5px solid var(--separator);">
                         <label for="targetHoursInput" style="font-size:14.5px; color:var(--label); font-weight:500;">每日工時目標</label>
                         <div style="display:flex; align-items:center; gap:6px;">
-                            <input type="number" id="targetHoursInput" placeholder="8" min="1" max="24" step="0.5"
+                            <input type="number" id="targetHoursInput" placeholder="8" min="1" max="24" step="0.1"
                                 style="width:68px; text-align:right; background:var(--fill); color:var(--label); border:0.5px solid var(--separator); border-radius:8px; padding:5px 8px; font-size:15px; font-weight:600; font-family:inherit; outline:none;" value="8">
                             <span style="font-size:13px; color:var(--label-tertiary);">小時</span>
                         </div>
@@ -11113,6 +11140,40 @@
             updateJ5SliderLabel();
         }
 
+        let _announceTimer = null;
+        function maybeShowTargetAnnouncement() {
+            try {
+                if (!localStorage.getItem('onboardingDone')) return;
+                if (parseFloat(appSettings.targetHours) === 7.8) return;
+                const key = 'time8-announce-78-' + getLocalDateStr(new Date());
+                if (localStorage.getItem(key)) return;
+                localStorage.setItem(key, '1');
+                setTimeout(showAnnounceBanner, 900);
+            } catch (e) {}
+        }
+        function showAnnounceBanner() {
+            const b = document.getElementById('announceBanner');
+            if (!b) return;
+            b.classList.remove('hidden');
+            requestAnimationFrame(() => b.classList.add('show'));
+            if (_announceTimer) clearTimeout(_announceTimer);
+            _announceTimer = setTimeout(dismissAnnounceBanner, 10000);
+        }
+        function dismissAnnounceBanner() {
+            const b = document.getElementById('announceBanner');
+            if (!b) return;
+            if (_announceTimer) { clearTimeout(_announceTimer); _announceTimer = null; }
+            b.classList.remove('show');
+            setTimeout(() => b.classList.add('hidden'), 380);
+        }
+        function announceBannerTap() {
+            dismissAnnounceBanner();
+            if (typeof openSettings === 'function') openSettings();
+            setTimeout(() => {
+                const inp = document.getElementById('targetHoursInput');
+                if (inp) { inp.focus(); inp.select(); }
+            }, 450);
+        }
         function openAppearanceSheet() {
             const m = document.getElementById('appearanceModal');
             if (m) m.classList.remove('hidden');
@@ -17604,6 +17665,7 @@
 
         // Initialize
         if (typeof loadData === "function") loadData();
+        if (typeof maybeShowTargetAnnouncement === "function") maybeShowTargetAnnouncement();
         if (typeof renderCalendar === "function") renderCalendar();
         if (typeof updateDisplay === "function") updateDisplay();
         if (typeof updateCurrentTime === "function") updateCurrentTime();
