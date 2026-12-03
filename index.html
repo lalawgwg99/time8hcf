@@ -4798,7 +4798,7 @@
     html[data-layout="j5"] body { background: #FFFFFF !important; }
     html[data-layout="j5"] #xmasBokeh, html[data-layout="j5"] #xmasSnow, html[data-layout="j5"] #xmasPine,
     html[data-layout="j5"] #xmasSprigR, html[data-layout="j5"] #xmasBow, html[data-layout="j5"] #xmasStars,
-    html[data-layout="j5"] #xmasBaubles, html[data-layout="j5"] #weatherlingCanvas,
+    html[data-layout="j5"] #xmasBaubles,
     html[data-layout="j5"] #ambientGlow { display: none !important; }
     /* header */
     html[data-layout="j5"] .header-date { color: #2F7D44 !important; font-weight: 700; }
@@ -4811,6 +4811,12 @@
     html[data-layout="j5"] #ringContainer.breathe-mode .ring-ambient-core { display: block !important; position: absolute; left: 50%; top: 50%; width: 230px; height: 230px; margin: -115px 0 0 -115px; border-radius: 50%; background: radial-gradient(circle, rgba(85,178,95,.30) 0%, rgba(85,178,95,.12) 55%, transparent 72%); opacity: 1; transition: transform 4s cubic-bezier(.4,0,.2,1), opacity .6s ease; pointer-events: none; }
     html[data-layout="j5"] .breathe-action-text { font-size: 56px; letter-spacing: .12em; color: #263F39; }
     html[data-layout="j5"] .breathe-exit-btn { font-size: 13px; padding: 7px 14px; min-height: 36px; background: #EAF4EB; color: #2F7D44; border-color: rgba(47,125,68,.25); }
+    /* 天氣特效（v2.12.53）：白區當天空，特效只在天空區、靠近綠底漸層淡出，綠區保持乾淨 */
+    html[data-layout="j5"] #weatherlingCanvas {
+        -webkit-mask-image: linear-gradient(to bottom, #000 calc(var(--j5SkyH, 55vh) - 70px), transparent var(--j5SkyH, 55vh));
+        mask-image: linear-gradient(to bottom, #000 calc(var(--j5SkyH, 55vh) - 70px), transparent var(--j5SkyH, 55vh));
+    }
+    html[data-layout="j5"] body.weatherling-active #weatherlingCanvas { opacity: .92; }
     html[data-layout="j5"] #headerUserName { color: #FFFFFF !important; }
     html[data-layout="j5"] #headerAvatarContainer { background: rgba(255,255,255,.28) !important; box-shadow: none !important; }
     html[data-layout="j5"] #userProfileBtn .fa-sliders { color: rgba(255,255,255,.85) !important; }
@@ -10972,6 +10978,26 @@
             _j5Built = false;
         }
 
+        let _j5SkyHooked = false;
+        function updateJ5SkyClip() {
+            if (_layout !== 'j5') return;
+            const f = document.getElementById('j5GreenField');
+            if (!f) return;
+            const top = Math.max(0, Math.min(window.innerHeight, f.getBoundingClientRect().top));
+            document.documentElement.style.setProperty('--j5SkyH', Math.round(top) + 'px');
+        }
+        function hookJ5SkyClip() {
+            if (_j5SkyHooked) return;
+            _j5SkyHooked = true;
+            let ticking = false;
+            const onMove = () => {
+                if (ticking) return;
+                ticking = true;
+                requestAnimationFrame(() => { ticking = false; updateJ5SkyClip(); });
+            };
+            window.addEventListener('scroll', onMove, { passive: true });
+            window.addEventListener('resize', onMove, { passive: true });
+        }
         function toggleJ5Rest() {
             const w = document.getElementById('j5RestWrap');
             if (w) w.classList.toggle('open');
@@ -10991,6 +11017,9 @@
                 _j5Built = false;
             }
             document.documentElement.classList.add('layout-ready');
+            hookJ5SkyClip();
+            updateJ5SkyClip();
+            setTimeout(updateJ5SkyClip, 600);
             updateLayoutPickerUI();
             if (typeof initJ5Slider === 'function') initJ5Slider();
             if (typeof updateDisplay === 'function') updateDisplay();
@@ -12079,7 +12108,7 @@
 
             function getThemeColors() {
                 const theme = document.documentElement.getAttribute('data-zen-theme') || 'christmas';
-                if (theme === 'obsidian') {
+                if (theme === 'obsidian' && document.documentElement.getAttribute('data-layout') !== 'j5') {
                     return {
                         streak: '195, 218, 246',
                         bead: '215, 232, 255',
