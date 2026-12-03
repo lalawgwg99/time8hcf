@@ -4801,7 +4801,7 @@
     /* glance：天氣＋待辦置頂放大 */
     html[data-layout="j5"] #tabToday .today-glance-bar {
         background: transparent; border: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
-        padding: 8px 2px 2px; margin: 2px 0 6px; align-items: flex-start; gap: 26px;
+        padding: 10px 2px 2px; margin: 2px 0 12px; align-items: flex-start; gap: 26px;
     }
     html[data-layout="j5"] #tabToday .glance-divider { display: none; }
     html[data-layout="j5"] #ringWeatherBadge { order: 1; flex-direction: column; align-items: flex-start; gap: 1px; }
@@ -4819,7 +4819,7 @@
     /* hero：工時眉題＋最大數字＋細進度線 */
     html[data-layout="j5"] #tabToday .hero-section { padding-top: 10px; }
     html[data-layout="j5"] #tabToday .hero-style-classic-wrap { padding: 6px 0 4px; width: 100%; }
-    html[data-layout="j5"] #tabToday .ring-container { width: 100%; height: auto; margin: 0; padding: 18px 0 6px; }
+    html[data-layout="j5"] #tabToday .ring-container { width: 100%; height: auto; margin: 0; padding: 28px 0 10px; }
     html[data-layout="j5"] #tabToday .ring-container > svg, html[data-layout="j5"] #tabToday .ring-ambient-core { display: none !important; }
     html[data-layout="j5"] #tabToday .ring-inner-content { position: static; padding: 0; gap: 2px; }
     html[data-layout="j5"] #tabToday .hero-eyebrow { font-size: 13px; font-weight: 700; color: #2F7D44; letter-spacing: .4em; text-indent: .4em; }
@@ -4827,9 +4827,9 @@
         font-size: clamp(104px, 31vw, 140px); font-weight: 800; color: #263F39;
         letter-spacing: -.02em; line-height: 1.02;
     }
-    html[data-layout="j5"] #j5Progress { display: block; width: 72%; margin: 10px auto 8px; height: 5px; border-radius: 99px; background: #EAF4EB; overflow: hidden; }
+    html[data-layout="j5"] #j5Progress { display: block; width: 72%; margin: 16px auto 12px; height: 5px; border-radius: 99px; background: #EAF4EB; overflow: hidden; }
     html[data-layout="j5"] #j5ProgressFill { height: 100%; width: 0%; background: #55B25F; border-radius: 99px; transition: width .6s ease; }
-    html[data-layout="j5"] #tabToday .ring-bottom-status-bar { margin-top: 2px; gap: 6px; }
+    html[data-layout="j5"] #tabToday .ring-bottom-status-bar { margin-top: 4px; gap: 6px; }
     html[data-layout="j5"] #tabToday .live-status-pill { background: none; border: none; box-shadow: none; padding: 0; font-size: 14px; font-weight: 700; color: #2F7D44; }
     html[data-layout="j5"] #tabToday .live-status-pill .live-pulse-dot,
     html[data-layout="j5"] #tabToday .live-status-pill .live-status-sep,
@@ -4837,12 +4837,12 @@
     html[data-layout="j5"] #tabToday #progressText { font-size: 14px; font-weight: 600; color: #3E6B52; }
     html[data-layout="j5"] #tabToday #progressText::before { content: "·"; margin-right: 6px; color: #A9BFAF; }
     /* action：去卡片、藏狀態列、滑桿打卡 */
-    html[data-layout="j5"] #tabToday .action-card { background: transparent; border: none; box-shadow: none; padding: 14px 2px 6px; }
+    html[data-layout="j5"] #tabToday .action-card { background: transparent; border: none; box-shadow: none; padding: 12px 2px 10px; }
     html[data-layout="j5"] #tabToday .action-card .status-row { display: none; }
     html[data-layout="j5"] #tabToday #punchBtn, html[data-layout="j5"] #tabToday #swipeTrack { display: none !important; }
     html[data-layout="j5"] #tabToday .task-input-zen { background: transparent; border: none; border-bottom: 1.5px solid #55B25F; border-radius: 0; color: #263F39; text-align: center; }
     html[data-layout="j5"] #tabToday .current-task-pill { background: #EAF4EB; color: #2F7D44; }
-    html[data-layout="j5"] #j5Slider { display: block; position: relative; height: 64px; margin: 14px 2px 4px; touch-action: none; user-select: none; -webkit-user-select: none; }
+    html[data-layout="j5"] #j5Slider { display: block; position: relative; height: 64px; margin: 12px 2px 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
     html[data-layout="j5"] #j5Slider::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); height: 6px; border-radius: 99px; background: #EAF4EB; }
     html[data-layout="j5"] .j5-slider-fill { position: absolute; left: 0; top: 50%; transform: translateY(-50%); height: 6px; width: 0; border-radius: 99px; background: #55B25F; }
     html[data-layout="j5"] .j5-slider-knob {
@@ -4852,12 +4852,12 @@
     }
     html[data-layout="j5"] .j5-slider-knob.snap { transition: transform .35s cubic-bezier(.34,1.3,.64,1); }
     html[data-layout="j5"] .j5-slider-hint { position: absolute; left: 74px; top: 50%; transform: translateY(-50%); font-size: 12px; font-weight: 600; color: #A9BFAF; letter-spacing: .18em; }
-    html[data-layout="j5"] .j5-slider-label { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); font-size: 18px; font-weight: 800; color: #2F7D44; letter-spacing: .08em; }
+    html[data-layout="j5"] .j5-slider-label { position: absolute; right: 74px; top: 50%; transform: translateY(-50%); font-size: 18px; font-weight: 800; color: #2F7D44; letter-spacing: .08em; }
     /* 綠色下半部：工作階段起全入綠底 */
     html[data-layout="j5"] #tabToday { display: flex; flex-direction: column; }
     html[data-layout="j5"] main { padding-bottom: 0 !important; }
     html[data-layout="j5"] #j5GreenField {
-        background: #55B25F; margin: 16px -24px 0; padding: 22px 24px calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 26px); flex: 1;
+        background: #55B25F; margin: 28px -24px 0; padding: 26px 24px calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 30px); flex: 1;
         --label: #FFFFFF; --label-secondary: rgba(255,255,255,.88); --label-tertiary: rgba(255,255,255,.72);
         --label-quaternary: rgba(255,255,255,.55); --separator: rgba(255,255,255,.28);
         --card: rgba(255,255,255,.16); --fill: rgba(255,255,255,.16); --fill-secondary: rgba(255,255,255,.2);
@@ -4866,8 +4866,10 @@
     }
     html[data-layout="j5"] #j5GreenField .editorial-label { color: #FFFFFF; }
     html[data-layout="j5"] #j5GreenField .editorial-label::before { background: #FFFFFF; }
-    html[data-layout="j5"] #j5GreenField #punchRecords > div { background: transparent !important; border: none !important; padding: 11px 0 !important; margin-bottom: 2px !important; border-radius: 0 !important; }
-    html[data-layout="j5"] #j5RestWrap { margin-top: 16px; }
+    html[data-layout="j5"] #j5GreenField #punchRecords > div { background: transparent !important; border: none !important; padding: 14px 0 !important; margin-bottom: 8px !important; border-radius: 0 !important; }
+    html[data-layout="j5"] #j5StagesBlock > div:first-child { margin-bottom: 18px !important; }
+    html[data-layout="j5"] .j5-cal-wrap { margin-top: 16px; }
+    html[data-layout="j5"] #j5RestWrap { margin-top: 24px; }
     html[data-layout="j5"] .j5-rest-head {
         display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer;
         background: rgba(255,255,255,.16); border: none; border-radius: 16px; padding: 16px; color: #FFFFFF; font-family: inherit;
@@ -4878,7 +4880,7 @@
     html[data-layout="j5"] #j5RestWrap.open .j5-rest-chev { transform: rotate(180deg); }
     html[data-layout="j5"] .j5-rest-body { max-height: 0; overflow: hidden; transition: max-height .35s ease; }
     html[data-layout="j5"] #j5RestWrap.open .j5-rest-body { max-height: 140px; }
-    html[data-layout="j5"] #j5RestWrap .zen-rest-bar { margin-top: 10px; }
+    html[data-layout="j5"] #j5RestWrap .zen-rest-bar { margin-top: 12px; gap: 10px; }
     html[data-layout="j5"] #j5RestWrap .zen-tool-btn { background: rgba(255,255,255,.16) !important; color: #FFFFFF !important; border: none !important; }
     html[data-layout="j5"] #j5RestWrap .zen-tool-btn svg { color: #FFFFFF !important; }
     html[data-layout="j5"] #j5RestWrap .zen-tool-badge { background: rgba(255,255,255,.25) !important; color: #FFFFFF !important; }
@@ -10873,6 +10875,8 @@
             const restBar = document.getElementById('zenRestBar');
             _j5Marker = document.createComment('j5-anchor');
             stagesBlock.parentElement.insertBefore(_j5Marker, stagesBlock);
+            stagesBlock.id = 'j5StagesBlock';
+            calWrap.classList.add('j5-cal-wrap');
             const field = document.createElement('div');
             field.id = 'j5GreenField';
             stagesBlock.parentElement.insertBefore(field, stagesBlock);
@@ -10901,6 +10905,8 @@
             const restBar = document.getElementById('zenRestBar');
             const actionCard = document.querySelector('#tabToday .action-card');
             if (actionCard && restBar) actionCard.appendChild(restBar);
+            stagesBlock.removeAttribute('id');
+            calWrap.classList.remove('j5-cal-wrap');
             if (notice) tab.insertBefore(notice, _j5Marker);
             tab.insertBefore(stagesBlock, _j5Marker);
             tab.insertBefore(calWrap, _j5Marker);
