@@ -4769,6 +4769,124 @@
     .xmas-holly-l { left: 8px; }
     .xmas-holly-r { right: 8px; }
     html[data-zen-theme="christmas"] .xmas-holly { display: block; }
+
+    /* ===== v2.12.48 J5 留白分色版面（設定可切換，預設經典版） ===== */
+    .j5-only { display: none !important; }
+    html[data-layout="j5"] .j5-only { display: block !important; }
+    #j5Progress, #j5Slider { display: none; }
+    html[data-layout="j5"] {
+        --bg: #FFFFFF; --card: #FFFFFF; --card-secondary: #EAF4EB;
+        --separator: rgba(47,125,68,.16);
+        --label: #263F39; --label-secondary: #3E6B52; --label-tertiary: #6E8B7A; --label-quaternary: #A9BFAF;
+        --blue: #2F7D44; --blue-light: #55B25F; --green: #2F7D44; --purple: #2F7D44; --teal: #2F7D44;
+        --fill: #EAF4EB; --fill-secondary: #EAF4EB; --fill-tertiary: #F2F8F2;
+        --header-bg: rgba(255,255,255,.92); --nav-bg: #55B25F;
+        --shadow-card: none; --shadow-elevated: 0 8px 32px rgba(47,125,68,.14);
+        --shadow-button: 0 2px 10px rgba(47,125,68,.18);
+        --ink: #2F7D44; --ink-light: #55B25F; --ink-gold: #55B25F;
+        background: #FFFFFF;
+    }
+    html[data-layout="j5"] body { background: #FFFFFF !important; }
+    html[data-layout="j5"] #xmasBokeh, html[data-layout="j5"] #xmasSnow, html[data-layout="j5"] #xmasPine,
+    html[data-layout="j5"] #xmasSprigR, html[data-layout="j5"] #xmasBow, html[data-layout="j5"] #xmasStars,
+    html[data-layout="j5"] #xmasBaubles, html[data-layout="j5"] #weatherlingCanvas,
+    html[data-layout="j5"] #ambientGlow { display: none !important; }
+    /* header */
+    html[data-layout="j5"] .header-date { color: #2F7D44 !important; font-weight: 700; }
+    html[data-layout="j5"] .header-date-btn i { color: #55B25F !important; }
+    html[data-layout="j5"] #userProfileBtn { background: #55B25F !important; border: none !important; }
+    html[data-layout="j5"] #headerUserName { color: #FFFFFF !important; }
+    html[data-layout="j5"] #headerAvatarContainer { background: rgba(255,255,255,.28) !important; box-shadow: none !important; }
+    html[data-layout="j5"] #userProfileBtn .fa-sliders { color: rgba(255,255,255,.85) !important; }
+    /* glance：天氣＋待辦置頂放大 */
+    html[data-layout="j5"] #tabToday .today-glance-bar {
+        background: transparent; border: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+        padding: 8px 2px 2px; margin: 2px 0 6px; align-items: flex-start; gap: 26px;
+    }
+    html[data-layout="j5"] #tabToday .glance-divider { display: none; }
+    html[data-layout="j5"] #ringWeatherBadge { order: 1; flex-direction: column; align-items: flex-start; gap: 1px; }
+    html[data-layout="j5"] #ringWeatherBadge #weatherIcon { display: none; }
+    html[data-layout="j5"] #weatherTemp { font-size: 27px; font-weight: 800; color: #2F7D44; line-height: 1.05; }
+    html[data-layout="j5"] #weatherTemp::after { content: "C"; }
+    html[data-layout="j5"] #weatherPopSub { display: none !important; }
+    html[data-layout="j5"] .j5-glance-caption { font-size: 11px; font-weight: 600; color: #6E8B7A; letter-spacing: .02em; }
+    html[data-layout="j5"] #ringNotesBtn { order: 2; flex-direction: column; align-items: flex-start; gap: 1px; background: none; border: none; padding: 0; }
+    html[data-layout="j5"] #ringNotesBtn > i, html[data-layout="j5"] #ringNotesBtn > span:not(.j5-only) { display: none !important; }
+    html[data-layout="j5"] .j5-glance-num { font-size: 27px; font-weight: 800; color: #2F7D44; line-height: 1.05; font-variant-numeric: tabular-nums; }
+    html[data-layout="j5"] #ringYesterdayBadge { order: 3; margin-left: auto; flex-direction: column; align-items: flex-end; gap: 1px; padding-top: 3px; }
+    html[data-layout="j5"] #yesterdayBadgeDate { font-size: 11px; color: #6E8B7A; font-weight: 600; }
+    html[data-layout="j5"] #yesterdayBadgeTime { font-size: 13px; color: #3E6B52; font-weight: 700; }
+    /* hero：工時眉題＋最大數字＋細進度線 */
+    html[data-layout="j5"] #tabToday .hero-section { padding-top: 10px; }
+    html[data-layout="j5"] #tabToday .hero-style-classic-wrap { padding: 6px 0 4px; width: 100%; }
+    html[data-layout="j5"] #tabToday .ring-container { width: 100%; height: auto; margin: 0; padding: 18px 0 6px; }
+    html[data-layout="j5"] #tabToday .ring-container > svg, html[data-layout="j5"] #tabToday .ring-ambient-core { display: none !important; }
+    html[data-layout="j5"] #tabToday .ring-inner-content { position: static; padding: 0; gap: 2px; }
+    html[data-layout="j5"] #tabToday .hero-eyebrow { font-size: 13px; font-weight: 700; color: #2F7D44; letter-spacing: .4em; text-indent: .4em; }
+    html[data-layout="j5"] #tabToday #totalHours {
+        font-size: clamp(104px, 31vw, 140px); font-weight: 800; color: #263F39;
+        letter-spacing: -.02em; line-height: 1.02;
+    }
+    html[data-layout="j5"] #j5Progress { display: block; width: 72%; margin: 10px auto 8px; height: 5px; border-radius: 99px; background: #EAF4EB; overflow: hidden; }
+    html[data-layout="j5"] #j5ProgressFill { height: 100%; width: 0%; background: #55B25F; border-radius: 99px; transition: width .6s ease; }
+    html[data-layout="j5"] #tabToday .ring-bottom-status-bar { margin-top: 2px; gap: 6px; }
+    html[data-layout="j5"] #tabToday .live-status-pill { background: none; border: none; box-shadow: none; padding: 0; font-size: 14px; font-weight: 700; color: #2F7D44; }
+    html[data-layout="j5"] #tabToday .live-status-pill .live-pulse-dot,
+    html[data-layout="j5"] #tabToday .live-status-pill .live-status-sep,
+    html[data-layout="j5"] #tabToday #strokePct { display: none !important; }
+    html[data-layout="j5"] #tabToday #progressText { font-size: 14px; font-weight: 600; color: #3E6B52; }
+    html[data-layout="j5"] #tabToday #progressText::before { content: "·"; margin-right: 6px; color: #A9BFAF; }
+    /* action：去卡片、藏狀態列、滑桿打卡 */
+    html[data-layout="j5"] #tabToday .action-card { background: transparent; border: none; box-shadow: none; padding: 14px 2px 6px; }
+    html[data-layout="j5"] #tabToday .action-card .status-row { display: none; }
+    html[data-layout="j5"] #tabToday #punchBtn, html[data-layout="j5"] #tabToday #swipeTrack { display: none !important; }
+    html[data-layout="j5"] #tabToday .task-input-zen { background: transparent; border: none; border-bottom: 1.5px solid #55B25F; border-radius: 0; color: #263F39; text-align: center; }
+    html[data-layout="j5"] #tabToday .current-task-pill { background: #EAF4EB; color: #2F7D44; }
+    html[data-layout="j5"] #j5Slider { display: block; position: relative; height: 64px; margin: 14px 2px 4px; touch-action: none; user-select: none; -webkit-user-select: none; }
+    html[data-layout="j5"] #j5Slider::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); height: 6px; border-radius: 99px; background: #EAF4EB; }
+    html[data-layout="j5"] .j5-slider-fill { position: absolute; left: 0; top: 50%; transform: translateY(-50%); height: 6px; width: 0; border-radius: 99px; background: #55B25F; }
+    html[data-layout="j5"] .j5-slider-knob {
+        position: absolute; left: 0; top: 50%; width: 58px; height: 58px; margin-top: -29px; border-radius: 50%;
+        background: #55B25F; color: #FFFFFF; display: flex; align-items: center; justify-content: center;
+        font-size: 20px; box-shadow: 0 4px 14px rgba(85,178,95,.4); cursor: grab; z-index: 2;
+    }
+    html[data-layout="j5"] .j5-slider-knob.snap { transition: transform .35s cubic-bezier(.34,1.3,.64,1); }
+    html[data-layout="j5"] .j5-slider-hint { position: absolute; left: 74px; top: 50%; transform: translateY(-50%); font-size: 12px; font-weight: 600; color: #A9BFAF; letter-spacing: .18em; }
+    html[data-layout="j5"] .j5-slider-label { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); font-size: 18px; font-weight: 800; color: #2F7D44; letter-spacing: .08em; }
+    /* 綠色下半部：工作階段起全入綠底 */
+    html[data-layout="j5"] #tabToday { display: flex; flex-direction: column; }
+    html[data-layout="j5"] main { padding-bottom: 0 !important; }
+    html[data-layout="j5"] #j5GreenField {
+        background: #55B25F; margin: 16px -24px 0; padding: 22px 24px calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 26px); flex: 1;
+        --label: #FFFFFF; --label-secondary: rgba(255,255,255,.88); --label-tertiary: rgba(255,255,255,.72);
+        --label-quaternary: rgba(255,255,255,.55); --separator: rgba(255,255,255,.28);
+        --card: rgba(255,255,255,.16); --fill: rgba(255,255,255,.16); --fill-secondary: rgba(255,255,255,.2);
+        --fill-tertiary: rgba(255,255,255,.12); --green: #FFFFFF; --blue: #FFFFFF; --purple: #FFFFFF;
+        --red: #FFE3E3; --orange: #FFE9A8; --ink: #FFFFFF; --ink-light: #FFFFFF;
+    }
+    html[data-layout="j5"] #j5GreenField .editorial-label { color: #FFFFFF; }
+    html[data-layout="j5"] #j5GreenField .editorial-label::before { background: #FFFFFF; }
+    html[data-layout="j5"] #j5GreenField #punchRecords > div { background: transparent !important; border: none !important; padding: 11px 0 !important; margin-bottom: 2px !important; border-radius: 0 !important; }
+    html[data-layout="j5"] #j5RestWrap { margin-top: 16px; }
+    html[data-layout="j5"] .j5-rest-head {
+        display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer;
+        background: rgba(255,255,255,.16); border: none; border-radius: 16px; padding: 16px; color: #FFFFFF; font-family: inherit;
+    }
+    html[data-layout="j5"] .j5-rest-head .j5-rest-title { font-size: 16px; font-weight: 800; letter-spacing: .04em; }
+    html[data-layout="j5"] .j5-rest-head .j5-rest-cap { font-size: 12px; color: rgba(255,255,255,.8); margin-top: 2px; }
+    html[data-layout="j5"] .j5-rest-chev { margin-left: auto; transition: transform .3s ease; display: inline-flex; }
+    html[data-layout="j5"] #j5RestWrap.open .j5-rest-chev { transform: rotate(180deg); }
+    html[data-layout="j5"] .j5-rest-body { max-height: 0; overflow: hidden; transition: max-height .35s ease; }
+    html[data-layout="j5"] #j5RestWrap.open .j5-rest-body { max-height: 140px; }
+    html[data-layout="j5"] #j5RestWrap .zen-rest-bar { margin-top: 10px; }
+    html[data-layout="j5"] #j5RestWrap .zen-tool-btn { background: rgba(255,255,255,.16) !important; color: #FFFFFF !important; border: none !important; }
+    html[data-layout="j5"] #j5RestWrap .zen-tool-btn svg { color: #FFFFFF !important; }
+    html[data-layout="j5"] #j5RestWrap .zen-tool-badge { background: rgba(255,255,255,.25) !important; color: #FFFFFF !important; }
+    /* nav＋夥伴 */
+    html[data-layout="j5"] #bottomNav { background: #55B25F !important; --bg: #55B25F; border-top: none; }
+    html[data-layout="j5"] .nav-tab { color: rgba(255,255,255,.72); }
+    html[data-layout="j5"] .nav-tab.active { color: #FFFFFF; }
+    html[data-layout="j5"] #t8BuddyFab { background: #FFFFFF; border-radius: 50%; box-shadow: 0 4px 16px rgba(38,63,57,.25); }
     </style>
 </head>
 
@@ -4821,6 +4939,7 @@
                             <span id="weatherIcon">☀️</span>
                             <span id="weatherTemp" class="glance-text">--°</span>
                             <span id="weatherPopSub" class="glance-sub hidden">💧 0%</span>
+                            <span id="j5WeatherCaption" class="j5-only j5-glance-caption"></span>
                         </div>
 
                         <div class="glance-divider"></div>
@@ -4838,6 +4957,8 @@
                             <i class="fas fa-list-check" style="color:var(--purple); font-size:11.5px; pointer-events:none;"></i>
                             <span>待辦</span>
                             <span id="notesBadgeDot" class="notes-dot hidden"></span>
+                            <span id="j5TodoCount" class="j5-only j5-glance-num">0</span>
+                            <span class="j5-only j5-glance-caption">今日待辦</span>
                         </button>
                     </div>
 
@@ -4985,6 +5106,8 @@
                             </div>
                         </div>
 
+                        <div id="j5Progress" aria-hidden="true"><div id="j5ProgressFill"></div></div>
+
                         <!-- 位置 1｜圓環鐘擺正下方並列：狀態進度膠囊 + 目標時間同一排 -->
                         <div class="ring-bottom-status-bar">
                             <div id="ongoingHint" class="live-status-pill status-idle" onclick="toggleRingMode()" title="點擊切換累計/剩餘工時">
@@ -5049,6 +5172,14 @@
                         <div class="swipe-handle">
                             <i class="fas fa-chevron-right"></i>
                         </div>
+                    </div>
+
+                    <!-- v2.12.48 J5 滑桿打卡（上下班共用，滑到底才觸發） -->
+                    <div id="j5Slider" role="button" aria-label="滑動打卡上班" tabindex="0">
+                        <div class="j5-slider-fill" id="j5SliderFill"></div>
+                        <span class="j5-slider-hint" id="j5SliderHint">滑動</span>
+                        <span class="j5-slider-label" id="j5SliderLabel">上班</span>
+                        <div class="j5-slider-knob" id="j5SliderKnob"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 5l7 7-7 7"/></svg></div>
                     </div>
 
                     <!-- Under-Punch 3 Actions: 深呼吸 · 閱讀 · 功德 (文字 + 圖標) -->
@@ -6465,6 +6596,10 @@
                         <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">不用設定、自動守護：連續工作滿 230 分鐘提前警示（勞基法§35，避免超過 4 小時）；上班打卡若距上次下班未滿 11 小時即時警示（勞基法§34）。</div>
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🎨 版面切換</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">設定裡「版面」可切換經典版面與留白分色新版，切換立即生效、不影響打卡資料；新版打卡改滑桿（圓鈕滑到底才打卡），不合用隨時切回。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">💾 改完要儲存</div>
                         <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">工時目標與提醒分鐘改完，按設定最下面「儲存設定」才生效。</div>
                     </div>
@@ -6953,6 +7088,38 @@
                         </div>
                     </div>
 
+                </div>
+
+                <!-- 版面（v2.12.48：新版先測試，隨時切回經典版） -->
+                <div class="section-label">版面</div>
+                <div class="rounded-xl overflow-hidden mb-5" style="border:0.5px solid var(--separator); background:var(--card); padding:10px; display:flex; flex-direction:column; gap:8px;">
+                    <div class="theme-card-option" id="layoutOpt_classic" style="margin:0;" onclick="setLayout('classic')">
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            <div style="width:36px; height:36px; border-radius:10px; background:radial-gradient(circle, #FFFEFB 0%, #ECE1CE 100%); border:1.2px solid #D9B67A; display:flex; align-items:center; justify-content:center; color:#A9824A; font-size:15px; flex-shrink:0;">
+                                <i class="fas fa-circle-notch"></i>
+                            </div>
+                            <div>
+                                <div style="font-size:14px; font-weight:600; color:var(--label);">經典版面（預設）</div>
+                                <div style="font-size:11.5px; color:var(--label-tertiary);">鎏金圓環 · 目前使用的版面</div>
+                            </div>
+                        </div>
+                        <div class="theme-check-icon" id="layoutCheck_classic">
+                            <i class="fas fa-check"></i>
+                        </div>
+                    </div>
+                    <div class="theme-card-option" id="layoutOpt_j5" style="margin:0;" onclick="setLayout('j5')">
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            <div style="width:36px; height:36px; border-radius:10px; background:linear-gradient(180deg, #FFFFFF 52%, #55B25F 52%); border:1.2px solid #55B25F; display:flex; align-items:center; justify-content:center; color:#2F7D44; font-size:13px; font-weight:800; flex-shrink:0;">5:42</div>
+                            <div>
+                                <div style="font-size:14px; font-weight:600; color:var(--label);">留白分色（新版）</div>
+                                <div style="font-size:11.5px; color:var(--label-tertiary);">白底大字 · 亮綠下半部 · 滑桿打卡</div>
+                            </div>
+                        </div>
+                        <div class="theme-check-icon" id="layoutCheck_j5">
+                            <i class="fas fa-check"></i>
+                        </div>
+                    </div>
+                    <div style="font-size:11.5px; color:var(--label-tertiary); padding:2px 6px 0;">切換立即生效；新版不合用隨時切回經典版面，打卡資料不受影響。</div>
                 </div>
 
                 <!-- 工時與提醒 -->
@@ -10687,11 +10854,166 @@
             updateNotificationStatusBtn();
         }
 
+        // ===== v2.12.48 版面切換（經典版預設 / J5 留白分色測試） =====
+        let _layout = 'classic';
+        let _j5Built = false;
+        let _j5Marker = null;
+
+        function updateLayoutPickerUI() {
+            ['classic', 'j5'].forEach(k => {
+                const card = document.getElementById('layoutOpt_' + k);
+                if (card) card.classList.toggle('active', k === _layout);
+            });
+        }
+
+        function buildJ5Field() {
+            const stagesBlock = document.getElementById('punchRecordsContainer').parentElement;
+            const notice = document.getElementById('dailyPetRewardNotice');
+            const calWrap = document.getElementById('addCalendarBtn').parentElement;
+            const restBar = document.getElementById('zenRestBar');
+            _j5Marker = document.createComment('j5-anchor');
+            stagesBlock.parentElement.insertBefore(_j5Marker, stagesBlock);
+            const field = document.createElement('div');
+            field.id = 'j5GreenField';
+            stagesBlock.parentElement.insertBefore(field, stagesBlock);
+            const restWrap = document.createElement('div');
+            restWrap.id = 'j5RestWrap';
+            restWrap.innerHTML = '<button type="button" class="j5-rest-head" onclick="toggleJ5Rest()" aria-label="展開或收合休息工具">' +
+                '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/></svg>' +
+                '<span><span class="j5-rest-title">休息工具</span><br><span class="j5-rest-cap">深呼吸 · 閱讀 · 功德</span></span>' +
+                '<span class="j5-rest-chev"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></span></button>' +
+                '<div class="j5-rest-body"></div>';
+            if (notice) field.appendChild(notice);
+            field.appendChild(stagesBlock);
+            field.appendChild(restWrap);
+            restWrap.querySelector('.j5-rest-body').appendChild(restBar);
+            field.appendChild(calWrap);
+            _j5Built = true;
+        }
+
+        function teardownJ5Field() {
+            const field = document.getElementById('j5GreenField');
+            if (!field || !_j5Marker) return;
+            const tab = _j5Marker.parentElement;
+            const stagesBlock = document.getElementById('punchRecordsContainer').parentElement;
+            const notice = document.getElementById('dailyPetRewardNotice');
+            const calWrap = document.getElementById('addCalendarBtn').parentElement;
+            const restBar = document.getElementById('zenRestBar');
+            const actionCard = document.querySelector('#tabToday .action-card');
+            if (actionCard && restBar) actionCard.appendChild(restBar);
+            if (notice) tab.insertBefore(notice, _j5Marker);
+            tab.insertBefore(stagesBlock, _j5Marker);
+            tab.insertBefore(calWrap, _j5Marker);
+            field.remove();
+            _j5Marker.remove();
+            _j5Marker = null;
+            _j5Built = false;
+        }
+
+        function toggleJ5Rest() {
+            const w = document.getElementById('j5RestWrap');
+            if (w) w.classList.toggle('open');
+        }
+
+        function applyLayout(key) {
+            _layout = (key === 'j5') ? 'j5' : 'classic';
+            document.documentElement.setAttribute('data-layout', _layout);
+            if (_layout === 'j5' && !_j5Built) buildJ5Field();
+            if (_layout === 'classic' && _j5Built) teardownJ5Field();
+            updateLayoutPickerUI();
+            if (typeof initJ5Slider === 'function') initJ5Slider();
+            if (typeof updateDisplay === 'function') updateDisplay();
+        }
+
+        function setLayout(key) {
+            applyLayout(key);
+            appSettings.layout = _layout;
+            try { localStorage.setItem('appSettings', JSON.stringify(appSettings)); } catch (e) {}
+            if ('vibrate' in navigator) navigator.vibrate(10);
+            if (typeof showReminder === 'function') showReminder(_layout === 'j5' ? '已切換留白分色新版' : '已切換回經典版面', 'work');
+        }
+
+        // J5 滑桿打卡：圓鈕滑到底（≥85%）才觸發 punch()，放開彈回防誤觸
+        let _j5SliderReady = false;
+        let _j5Sliding = false;
+        let _j5Fired = false;
+        function updateJ5SliderLabel() {
+            const lbl = document.getElementById('j5SliderLabel');
+            const track = document.getElementById('j5Slider');
+            if (!lbl || !track) return;
+            const txt = (typeof getNextPunchType === 'function' && getNextPunchType() === 'in') ? '上班' : '下班';
+            lbl.textContent = txt;
+            track.setAttribute('aria-label', '滑動打卡' + txt);
+        }
+        function initJ5Slider() {
+            if (_j5SliderReady) return;
+            const track = document.getElementById('j5Slider');
+            const knob = document.getElementById('j5SliderKnob');
+            const fill = document.getElementById('j5SliderFill');
+            const hint = document.getElementById('j5SliderHint');
+            const label = document.getElementById('j5SliderLabel');
+            if (!track || !knob) return;
+            _j5SliderReady = true;
+            let startX = 0, curX = 0, maxX = 0;
+            function setKnob(x) {
+                knob.style.transform = `translateX(${x}px)`;
+                if (fill) fill.style.width = (x + 29) + 'px';
+                const r = maxX > 0 ? x / maxX : 0;
+                if (hint) hint.style.opacity = String(Math.max(0, 1 - r * 2.2));
+                if (label) label.style.opacity = String(Math.max(0.15, 1 - r * 1.4));
+            }
+            function reset(animate) {
+                if (animate) knob.classList.add('snap'); else knob.classList.remove('snap');
+                setKnob(0);
+                knob.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 5l7 7-7 7"/></svg>';
+                _j5Fired = false;
+            }
+            function onDown(e) {
+                if (_layout !== 'j5' || _j5Fired) return;
+                _j5Sliding = true;
+                knob.classList.remove('snap');
+                maxX = track.clientWidth - knob.offsetWidth;
+                startX = e.clientX - curX;
+                try { track.setPointerCapture(e.pointerId); } catch (err) {}
+                e.preventDefault();
+            }
+            function onMove(e) {
+                if (!_j5Sliding) return;
+                curX = Math.max(0, Math.min(maxX, e.clientX - startX));
+                setKnob(curX);
+            }
+            function onUp() {
+                if (!_j5Sliding) return;
+                _j5Sliding = false;
+                const ratio = maxX > 0 ? curX / maxX : 0;
+                if (ratio >= 0.85 && !_j5Fired) {
+                    _j5Fired = true;
+                    knob.classList.add('snap');
+                    setKnob(maxX);
+                    knob.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+                    if ('vibrate' in navigator) navigator.vibrate(30);
+                    setTimeout(() => { punch(); curX = 0; reset(true); }, 260);
+                } else {
+                    curX = 0;
+                    reset(true);
+                }
+            }
+            knob.addEventListener('pointerdown', onDown);
+            track.addEventListener('pointermove', onMove);
+            track.addEventListener('pointerup', onUp);
+            track.addEventListener('pointercancel', onUp);
+            track.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); punch(); }
+            });
+            updateJ5SliderLabel();
+        }
+
         function openSettings() {
             document.getElementById('workReminderInput').value = appSettings.workReminderMinutes || 120;
             document.getElementById('restReminderInput').value = appSettings.restReminderMinutes || 20;
             document.getElementById('targetHoursInput').value = appSettings.targetHours || 8;
             updateNotificationStatusBtn();
+            if (typeof updateLayoutPickerUI === 'function') updateLayoutPickerUI();
 
             const modal = document.getElementById('settingsModal');
             if (modal) {
@@ -10926,6 +11248,8 @@
             } else {
                 badge.classList.add('hidden');
             }
+            const _j5Cnt = document.getElementById('j5TodoCount');
+            if (_j5Cnt) _j5Cnt.textContent = (notes.todos || []).filter(t => !t.done).length;
         }
 
         function escapeHtml(text) {
@@ -11253,6 +11577,8 @@
             if (badgeEl) {
                 badgeEl.title = `${_weatherData.city || ''} ${_weatherData.temp}°C ${_weatherData.text || ''} · 降雨率 ${_weatherData.popMax || 0}% (點擊查看詳細預報)`;
             }
+            const _j5Cap = document.getElementById('j5WeatherCaption');
+            if (_j5Cap) _j5Cap.textContent = `${_weatherData.text || ''} · ${_weatherData.city || ''}`;
             if (typeof syncWeatherlingState === 'function') syncWeatherlingState();
         }
 
@@ -14618,6 +14944,8 @@
             } catch (e) {}
             if (!appSettings.zenTheme) appSettings.zenTheme = 'christmas';
             applyZenTheme(appSettings.zenTheme || 'christmas');
+            // v2.12.48 版面：預設經典版，J5 僅在使用者於設定切換後啟用
+            if (typeof applyLayout === 'function') applyLayout(appSettings.layout === 'j5' ? 'j5' : 'classic');
 
             // 1. 讀取並整合所有歷史儲存來源 (包含 timecardHistory 與舊版相容資料)
             let history = {};
@@ -16379,7 +16707,16 @@
             const totalHoursEl = document.getElementById('totalHours');
 
             if (!_isBreatheActive) {
-                if (_ringMode === 'remaining') {
+                if (_layout === 'j5') {
+                    // v2.12.48 J5：眉題「工時」＋ H:MM 最大數字
+                    if (_ringMode === 'remaining') {
+                        if (eyebrowEl) eyebrowEl.textContent = "尚餘";
+                        if (totalHoursEl) totalHoursEl.textContent = `${remObj.h}:${String(Math.round(remObj.m)).padStart(2, '0')}`;
+                    } else {
+                        if (eyebrowEl) eyebrowEl.textContent = "工時";
+                        if (totalHoursEl) totalHoursEl.textContent = `${timeObj.h}:${String(Math.round(timeObj.m)).padStart(2, '0')}`;
+                    }
+                } else if (_ringMode === 'remaining') {
                     if (eyebrowEl) eyebrowEl.textContent = "尚餘工時";
                     if (totalHoursEl) {
                         totalHoursEl.innerHTML = `${remObj.h}<span class="hero-unit">h</span>${Math.round(remObj.m)}<span class="hero-unit">m</span>`;
@@ -16393,6 +16730,10 @@
 
                 // Update classic ring progress
                 updateBrushstroke(pct, result.total >= targetMin);
+                // v2.12.48 J5：細進度線＋滑桿標籤
+                const _j5Fill = document.getElementById('j5ProgressFill');
+                if (_j5Fill) _j5Fill.style.width = pct + '%';
+                if (typeof updateJ5SliderLabel === 'function') updateJ5SliderLabel();
             }
 
             // 預計下班時間與 8小時提醒邏輯
@@ -16483,6 +16824,15 @@
             }
 
             document.getElementById('progressText').innerHTML = progressInfo;
+            if (_layout === 'j5') {
+                // v2.12.48 J5 狀態列：工作中 · 還差 X 小時 Y 分
+                const _pt = document.getElementById('progressText');
+                if (_pt) {
+                    if (result.total >= targetMin) _pt.textContent = '已達標，可以下班了';
+                    else if (result.isOngoing || punchRecords.length > 0) _pt.textContent = `還差 ${remObj.h} 小時 ${Math.round(remObj.m)} 分`;
+                    else _pt.textContent = `目標 ${appSettings.targetHours || 8} 小時`;
+                }
+            }
 
             // --- 即時新聞 + 成就 + 寵物獎勵 + 待辦標記 ---
             checkAchievement();
