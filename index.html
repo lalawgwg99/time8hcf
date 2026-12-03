@@ -11098,12 +11098,14 @@
             }
             function onDown(e) {
                 if (_layout !== 'j5' || _j5Fired) return;
+                // v2.12.56：只准抓圓鈕起拖（容許 ±14px），按軌道其他位置完全不反應，必須從最左滑到右才打卡
+                const kr = knob.getBoundingClientRect();
+                if (e.clientX < kr.left - 14 || e.clientX > kr.right + 14) return;
                 _j5Sliding = true;
                 knob.classList.remove('snap');
                 maxX = track.clientWidth - knob.offsetWidth;
-                // 整條軌道都能起拖：圓鈕先跳到手指位置再跟隨
                 const rect = track.getBoundingClientRect();
-                curX = Math.max(0, Math.min(maxX, e.clientX - rect.left - knob.offsetWidth / 2));
+                curX = Math.max(0, Math.min(maxX, kr.left - rect.left));
                 startX = e.clientX - curX;
                 setKnob(curX);
                 try { track.setPointerCapture(e.pointerId); } catch (err) {}
