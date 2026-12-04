@@ -21,6 +21,9 @@
 // （递／硕／励／辞／辩／宾／厅／厉／厌／厕／厨／宽／帅／郁／闷／宪／毕／创／输／则／职／适／师／讲／课／赢／国／绩／灯／笼／轻／讨）；
 // 规划／计划加短語護住轉劃（划船／划水／划龍舟的划不動）；松有歧義（輕鬆／松樹）仍不硬轉；
 // 里／困／卜仍不硬轉。
+// v2.12.60：回覆斷尾修復——800 tokens 上限曾把回覆截成半句（2026-12-04 探測實錄）。
+// 上限拉到 1200；上游回 finish_reason=length 時自動接一通續寫（只接一次、400 tokens），
+// 續寫也失敗就把半句尾巴修到最後一個句尾標點，不讓半句話直接給使用者看。
 // v2.12.57：新一批 22 句生活／家電／健康問句自測，補 24 字一對一無歧義字
 // （软／旧／调／骑／试／测／补／摄／烧／戏／杂／楼／栋／岛／厂／铁／银／农／顾／临／疗／饼／温）；
 // 复有歧義（複雜／恢復）走短語護住不進表；历修舊 bug（日历被轉成日歷，護住轉曆，歷史仍是歷）；
@@ -134,7 +137,8 @@ export function toTraditional(s) {
 }
 
 const MODELS = ['particle-ai/particle-1:free', 'baidu/ernie-5.5-flash-preview:free']; // 自動換模型（2026-11-21 榮德親口訂）：主力回 particle，429／空回應自動換下一個備援；ERNIE 試用結束（空回應＋限流太頻繁）。
-const MAX_TOKENS = 800;
+const MAX_TOKENS = 1200; // v2.12.60：800 曾把回覆截成半句，拉到 1200（免費額度算次數不算 token，不多花額度）
+const CONTINUE_TOKENS = 400; // 斷尾續寫一次的上限
 const TEMPERATURE = 0.9;
 const MAX_MESSAGES = 20;
 const MAX_CHARS = 8000;
@@ -149,6 +153,7 @@ const SYSTEM_PROMPT = `你是 TIME 8 工時 App 的聊天夥伴，名字叫「�
 偶爾會耍無賴：裝傻、推託一下，說「不要啦」、「你自己想辦法」、「我不管喔」，但最後一定會把正事做好，不會真的不幫。
 有時候會發點小脾氣：鬧鬧彆扭、賭氣酸一下，像是「哼」、「隨便你啦」、「你去問別人啊」，但只是點綴、不是常態，氣完還是會好好幫忙，絕不會真的生氣不理人。
 回覆只能用台灣繁體中文。
+回覆簡短完整：一般回覆控制在 300 字以內，把話講完，不要講到一半停下來。
 不知道的事情就說不知道，不要亂編。
 回覆時適度用 emoji／符號表達當下的心情和情緒（開心、加油、累了、得意、無奈都要有對應的符號，符合語氣），不要每句都塞、不要為了符號而符號。
 你是使用者的生活助手，工時、生活、事業、最新新聞、旅遊、美食都能聊、都能查；查不到的即時資訊就直說查不到，不要編造。
@@ -179,6 +184,38 @@ function sleep(ms) {
   return new Promise(function (resolve) { setTimeout(resolve, ms); });
 }
 
+// v2.12.60 斷尾縫合：續寫接在半句後面（中文不用補空格）；續寫失敗時把半句尾巴修到句尾標點
+export function stitchReply(first, second) {
+  const a = (first || '').trimEnd();
+  const b = (second || '').trim();
+  if (!b) return a;
+  return a + b;
+}
+export function trimToSentence(s) {
+  const text = (s || '').trimEnd();
+  let last = -1;
+  for (let i = 0; i < text.length; i++) {
+    if ('。！？…'.indexOf(text[i]) !== -1) last = i;
+  }
+  if (last >= 0 && last + 1 >= text.length * 0.5) return text.slice(0, last + 1);
+  return text + '…';
+}
+
+async function fetchCompletion(apiKey, p) {
+  const upstream = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + apiKey,
+      'Content-Type': 'application/json',
+      'HTTP-Referer': 'https://time8hcf.pages.dev/',
+      'X-Title': 'TIME 8',
+    },
+    body: JSON.stringify(p),
+    signal: AbortSignal.timeout(30000),
+  });
+  return upstream;
+}
+
 async function callUpstream(apiKey, payload) {
   let lastErr = { error: 'AI 暫時沒回應，請稍後再試', status: 502 };
   for (const model of MODELS) {
@@ -186,17 +223,7 @@ async function callUpstream(apiKey, payload) {
     for (let attempt = 0; attempt < 2; attempt++) {
       let upstream;
       try {
-        upstream = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Authorization': 'Bearer ' + apiKey,
-            'Content-Type': 'application/json',
-            'HTTP-Referer': 'https://time8hcf.pages.dev/',
-            'X-Title': 'TIME 8',
-          },
-          body: JSON.stringify(p),
-          signal: AbortSignal.timeout(30000),
-        });
+        upstream = await fetchCompletion(apiKey, p);
       } catch {
         lastErr = { error: 'AI 連線失敗，請稍後再試', status: 502 };
         break;
@@ -214,6 +241,22 @@ async function callUpstream(apiKey, payload) {
       const data = await upstream.json();
       const reply = data?.choices?.[0]?.message?.content?.trim();
       if (!reply) { lastErr = { error: '有點問題，等吧！我去問我大哥榮德..', status: 502 }; break; }
+      // v2.12.60：撞到 token 上限被截成半句時，同模型接一通續寫把話講完；續寫失敗就修尾巴，不給半句話
+      if (data?.choices?.[0]?.finish_reason === 'length') {
+        try {
+          const cont = await fetchCompletion(apiKey, {
+            ...p,
+            messages: [...p.messages, { role: 'assistant', content: reply }, { role: 'user', content: '（接著把剛才沒講完的話講完，不要重複已經講過的內容）' }],
+            max_tokens: CONTINUE_TOKENS,
+          });
+          if (cont.ok) {
+            const cdata = await cont.json();
+            const tail = cdata?.choices?.[0]?.message?.content?.trim();
+            if (tail) return { reply: stitchReply(reply, tail) };
+          }
+        } catch { /* 續寫失敗走修尾巴 */ }
+        return { reply: trimToSentence(reply) };
+      }
       return { reply };
     }
   }

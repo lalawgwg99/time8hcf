@@ -1,4 +1,5 @@
-// TIME 8 即時查詢：新聞（Google News RSS）＋天氣（Open-Meteo）＋匯率（ExchangeRate-API）＋台股收盤（證交所 STOCK_DAY），免費、免 key。
+// TIME 8 即時查詢：新聞（Google News RSS）＋天氣（Open-Meteo）＋匯率（ExchangeRate-API）＋台股收盤（證交所 STOCK_DAY）＋台股大盤（證交所 MI_INDEX），免費、免 key。
+// v2.12.60：天氣預報拉到 4 天（問後天不再拿明天資料頂替）；新增 kind=twindex 大盤指數（舊版問大盤落回模型瞎答）。
 // 只回伺服器端抓到的事實，絕不編造；上游掛了就回通用錯誤，不洩漏細節。
 // 天氣 in-memory 快取 10 分鐘；匯率快取 10 分鐘（牌價一天才變一次）；台股收盤快取 10 分鐘（收盤價一天只變一次）；新聞不快取（RSS 本身就是最新的）。
 
@@ -8,6 +9,7 @@ const FETCH_TIMEOUT_MS = 10000;
 const WEATHER_CACHE_MS = 10 * 60 * 1000;
 const FX_CACHE_MS = 10 * 60 * 1000;
 const TW_CACHE_MS = 10 * 60 * 1000;
+const TW_INDEX_CACHE_MS = 10 * 60 * 1000;
 const FX_BASES = ['USD', 'EUR', 'JPY', 'CNY', 'GBP', 'HKD', 'AUD', 'KRW', 'SGD', 'CAD', 'THB', 'NZD', 'CHF', 'PHP', 'VND', 'MYR', 'IDR', 'TWD'];
 const FX_KEEP = ['TWD', 'USD', 'JPY', 'EUR', 'CNY', 'GBP', 'HKD', 'AUD', 'KRW', 'SGD', 'CAD', 'THB', 'NZD', 'CHF', 'PHP', 'VND', 'MYR', 'IDR'];
 const NEWS_MAX = 8;
@@ -63,6 +65,7 @@ const hits = new Map(); // ip -> [timestamps]，isolate 內 best-effort 限流
 const weatherCache = new Map(); // city -> { at, body }
 const fxCache = new Map(); // base -> { at, body }
 const twCache = new Map(); // symbol -> { at, body }
+let twIndexCache = null; // { at, body }，大盤只有一筆
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -161,7 +164,7 @@ async function fetchWeather(city) {
   const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon
     + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m'
     + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'
-    + '&timezone=Asia%2FTaipei&forecast_days=2';
+    + '&timezone=Asia%2FTaipei&forecast_days=4'; // v2.12.60：拉到 4 天，問後天／大後天有真資料（舊版只有今明兩天）
   const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   if (!res.ok) throw new Error('weather upstream ' + res.status);
   const d = await res.json();
@@ -190,6 +193,7 @@ async function fetchWeather(city) {
     },
     today: day(0),
     tomorrow: day(1),
+    days: [day(0), day(1), day(2), day(3)], // v2.12.60：含後天／大後天（today/tomorrow 保留，舊客戶端不受影響）
   };
   weatherCache.set(city, { at: Date.now(), body });
   return body;
@@ -297,11 +301,59 @@ async function fetchTwstock(symbol) {
   return body;
 }
 
+/* ---- 台股大盤（v2.12.60）：證交所 MI_INDEX 官方 API，免費免 key；從今天往回找最近一個有資料的交易日 ---- */
+export function parseTwindexBody(d) {
+  if (!d || d.stat !== 'OK' || !Array.isArray(d.tables)) return null;
+  for (const t of d.tables) {
+    if (!t || !Array.isArray(t.data)) continue;
+    const row = t.data.find((r) => Array.isArray(r) && r[0] === '發行量加權股價指數');
+    if (!row) continue;
+    const tm = (t.title || '').match(/(\d+)年(\d+)月(\d+)日/);
+    const close = twNum(row[1]);
+    const points = twNum(row[3]);
+    const pct = twNum(row[4]); // 漲跌百分比本身帶正負號；漲跌點數不帶，方向看第 3 欄的 +/- 
+    if (!tm || !isFinite(close) || !isFinite(points) || !isFinite(pct)) return null;
+    const sign = /\+/.test(row[2] || '') ? 1 : -1;
+    return {
+      kind: 'twindex',
+      name: '發行量加權股價指數',
+      date: (Number(tm[1]) + 1911) + '-' + tm[2].padStart(2, '0') + '-' + tm[3].padStart(2, '0'),
+      close,
+      change: sign * points,
+      changePct: pct,
+      source: '臺灣證券交易所',
+      fetchedAt: new Date().toISOString(),
+    };
+  }
+  return null;
+}
+function tpeDateStr(offsetDays) {
+  const now = new Date(Date.now() + 8 * 60 * 60 * 1000); // 台北時間
+  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + offsetDays));
+  return String(d.getUTCFullYear()) + String(d.getUTCMonth() + 1).padStart(2, '0') + String(d.getUTCDate()).padStart(2, '0');
+}
+async function fetchTwindex() {
+  if (twIndexCache && Date.now() - twIndexCache.at < TW_INDEX_CACHE_MS) return twIndexCache.body;
+  for (let back = 0; back <= 7; back++) { // 週末／連假往回找最近交易日（休市日 stat 仍 OK 但無指數列）
+    const url = 'https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=' + tpeDateStr(-back) + '&type=IND&response=json';
+    let body = null;
+    try {
+      const res = await fetch(url, { headers: { 'User-Agent': NEWS_UA }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+      if (res.ok) body = parseTwindexBody(await res.json());
+    } catch (e) { body = null; }
+    if (body) {
+      twIndexCache = { at: Date.now(), body };
+      return body;
+    }
+  }
+  throw new Error('twse index no data');
+}
+
 export async function onRequestGet(context) {
   const { request } = context;
   const url = new URL(request.url);
   const kind = url.searchParams.get('kind') || '';
-  if (kind !== 'news' && kind !== 'weather' && kind !== 'fx' && kind !== 'twstock') return json({ error: 'kind 必須是 news、weather、fx 或 twstock' }, 400);
+  if (kind !== 'news' && kind !== 'weather' && kind !== 'fx' && kind !== 'twstock' && kind !== 'twindex') return json({ error: 'kind 必須是 news、weather、fx、twstock 或 twindex' }, 400);
 
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
   if (rateLimited(ip)) return json({ error: '問太快了，休息一下再問' }, 429);
@@ -321,6 +373,9 @@ export async function onRequestGet(context) {
       const symbol = (url.searchParams.get('symbol') || '').trim().toUpperCase();
       if (!/^[0-9]{4,6}[A-Z]?$/.test(symbol)) return json({ error: 'symbol 必須是 4～6 碼股票代號' }, 400);
       return json(await fetchTwstock(symbol));
+    }
+    if (kind === 'twindex') {
+      return json(await fetchTwindex());
     }
     const city = (url.searchParams.get('city') || '高雄').trim().replace(/臺/g, '台'); // v2.12.44：臺北／臺東也認得
     const name = CITIES[city] ? city : (CITY_ALIASES[city] || '高雄'); // v2.12.57：行政區先對到縣市
