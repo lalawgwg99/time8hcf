@@ -4890,8 +4890,18 @@
         font-size: 20px; box-shadow: 0 4px 14px rgba(85,178,95,.4); cursor: grab; z-index: 2;
     }
     html[data-layout="j5"] .j5-slider-knob.snap { transition: transform .35s cubic-bezier(.34,1.3,.64,1); }
-    html[data-layout="j5"] .j5-slider-hint { position: absolute; left: 74px; top: 50%; transform: translateY(-50%); font-size: 12px; font-weight: 600; color: #A9BFAF; letter-spacing: .18em; }
-    html[data-layout="j5"] .j5-slider-label { position: absolute; right: 74px; top: 50%; transform: translateY(-50%); font-size: 18px; font-weight: 800; color: #2F7D44; letter-spacing: .08em; }
+    html[data-layout="j5"] .j5-slider-hint { position: absolute; left: 74px; top: 50%; transform: translateY(-50%); font-size: 12px; font-weight: 600; color: #A9BFAF; letter-spacing: .18em; background: #FFFFFF; padding: 3px 10px; border-radius: 99px; }
+    html[data-layout="j5"] .j5-slider-label { position: absolute; right: 62px; top: 50%; transform: translateY(-50%); font-size: 20px; font-weight: 800; color: #2F7D44; letter-spacing: .1em; background: #FFFFFF; padding: 3px 12px; border-radius: 99px; }
+    /* v2.12.58 上班圓形按鈕（B 版 104px） */
+    .j5-start-btn { display: none; }
+    html[data-layout="j5"] .j5-start-btn { width: 104px; height: 104px; border-radius: 50%; border: none; background: #55B25F; color: #FFFFFF; align-items: center; justify-content: center; margin: 10px auto 0; position: relative; box-shadow: 0 8px 22px rgba(85,178,95,.32); cursor: pointer; font-family: inherit; -webkit-tap-highlight-color: transparent; transition: transform .12s ease; }
+    html[data-layout="j5"] .j5-start-btn:not(.hidden) { display: flex; }
+    html[data-layout="j5"] .j5-start-btn:active { transform: scale(.95); }
+    html[data-layout="j5"] .j5-start-btn::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(85,178,95,.55); animation: jsbPulse 2.2s ease-out infinite; pointer-events: none; }
+    @keyframes jsbPulse { 0% { transform: scale(1); opacity: .7; } 70% { transform: scale(1.18); opacity: 0; } 100% { transform: scale(1.18); opacity: 0; } }
+    html[data-layout="j5"] .jsb-main { font-size: 21px; font-weight: 800; letter-spacing: .12em; }
+    .j5-start-caption { display: none; }
+    html[data-layout="j5"] .j5-start-caption:not(.hidden) { display: block; text-align: center; font-size: 12.5px; font-weight: 600; color: #7A8B80; margin-top: 14px; letter-spacing: .06em; }
     /* 綠色下半部：工作階段起全入綠底 */
     html[data-layout="j5"] #tabToday.active { display: flex; flex-direction: column; }
     html[data-layout="j5"] #tabNews, html[data-layout="j5"] #tabAppliance { padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 16px); }
@@ -5258,6 +5268,12 @@
                         <span class="j5-slider-label" id="j5SliderLabel">上班</span>
                         <div class="j5-slider-knob" id="j5SliderKnob"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 5l7 7-7 7"/></svg></div>
                     </div>
+
+                    <!-- v2.12.58 上班圓形按鈕（下班維持滑桿） -->
+                    <button type="button" id="j5StartBtn" class="j5-start-btn hidden" onclick="j5StartBtnTap()" aria-label="點一下打卡上班">
+                        <span class="jsb-main">上班</span>
+                    </button>
+                    <div id="j5StartCaption" class="j5-start-caption hidden">點一下開始計時</div>
 
                     <!-- Under-Punch 3 Actions: 深呼吸 · 閱讀 · 功德 (文字 + 圖標) -->
                     <div id="zenRestBar" class="zen-rest-bar">
@@ -6488,7 +6504,7 @@
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">⏹️ 下班打卡（用滑的）</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">上班後下方會出現「滑動打卡下班」，把它向右滑到底才下班（防誤觸，不是點的）。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">上班後下方會出現滑桿（經典版是「滑動打卡下班」），按住圓鈕向右滑到底才下班（防誤觸，不是點的）。</div>
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">☕ 休息與第二段</div>
@@ -6725,7 +6741,7 @@
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">🎨 版面切換</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">預設是留白分色版面：打卡改滑桿（圓鈕滑到底才打卡），待辦收進「休息工具」裡，預計下班與已休息時間顯示在工時數字下方。右上角外觀鈕（頭像旁）可切換經典版面與主題色，切換立即生效、不影響打卡資料。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">預設是留白分色版面：上班點圓形按鈕、下班按住圓鈕滑到底（防誤觸），待辦收進「休息工具」裡，預計下班與已休息時間顯示在工時數字下方。右上角外觀鈕（頭像旁）可切換經典版面與主題色，切換立即生效、不影響打卡資料。</div>
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">💾 改完要儲存</div>
@@ -11069,9 +11085,30 @@
             const lbl = document.getElementById('j5SliderLabel');
             const track = document.getElementById('j5Slider');
             if (!lbl || !track) return;
-            const txt = (typeof getNextPunchType === 'function' && getNextPunchType() === 'in') ? '上班' : '下班';
+            const nextIn = (typeof getNextPunchType === 'function' && getNextPunchType() === 'in');
+            const txt = nextIn ? '上班' : '下班';
             lbl.textContent = txt;
             track.setAttribute('aria-label', '滑動打卡' + txt);
+            // v2.12.58：上班改圓形按鈕、下班維持滑桿
+            const btn = document.getElementById('j5StartBtn');
+            const cap = document.getElementById('j5StartCaption');
+            if (_layout === 'j5' && nextIn) {
+                track.style.display = 'none';
+                if (btn) btn.classList.remove('hidden');
+                if (cap) {
+                    const resting = (typeof punchRecords !== 'undefined' && punchRecords.length > 0 && punchRecords[punchRecords.length - 1].type === 'out');
+                    cap.textContent = resting ? '點一下繼續計時' : '點一下開始計時';
+                    cap.classList.remove('hidden');
+                }
+            } else {
+                track.style.display = '';
+                if (btn) btn.classList.add('hidden');
+                if (cap) cap.classList.add('hidden');
+            }
+        }
+        function j5StartBtnTap() {
+            if ('vibrate' in navigator) navigator.vibrate(30);
+            punch();
         }
         function initJ5Slider() {
             if (_j5SliderReady) return;
@@ -17738,7 +17775,7 @@
             const _isJ5 = document.documentElement.getAttribute('data-layout') === 'j5';
             const steps = [
                 { icon: 'fas fa-chart-pie', title: '追蹤工時', desc: _isJ5 ? '大數字即時顯示今日累計' : '圓環即時顯示今日累計' },
-                { icon: 'fas fa-fingerprint', title: _isJ5 ? '滑動打卡' : '一鍵打卡', desc: _isJ5 ? '圓鈕滑到底上班，記錄工作階段' : '點擊按鈕上班，記錄工作階段' },
+                { icon: 'fas fa-fingerprint', title: '一鍵上班', desc: _isJ5 ? '點圓形按鈕上班，記錄工作階段' : '點擊按鈕上班，記錄工作階段' },
                 { icon: 'fas fa-arrow-right', title: '滑動下班', desc: '工作中滑動即可結束，防止誤觸' }
             ];
             let current = 0;
