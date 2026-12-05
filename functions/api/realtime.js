@@ -1,5 +1,6 @@
-// TIME 8 即時查詢：新聞（Google News RSS）＋天氣（Open-Meteo）＋匯率（ExchangeRate-API）＋台股收盤（證交所 STOCK_DAY）＋台股大盤（證交所 MI_INDEX），免費、免 key。
+// TIME 8 即時查詢：新聞（Google News RSS）＋天氣（Open-Meteo）＋匯率（ExchangeRate-API）＋台股收盤（證交所 STOCK_DAY＋櫃買 OpenAPI）＋台股大盤（證交所 MI_INDEX），免費、免 key。
 // v2.12.60：天氣預報拉到 4 天（問後天不再拿明天資料頂替）；新增 kind=twindex 大盤指數（舊版問大盤落回模型瞎答）。
+// v2.12.63：天氣拉到 7 天＋紫外線（問週末天氣有真資料）；台股上市查不到退櫃買中心（上櫃股也查得到收盤）；景點城市別名補齊。
 // 只回伺服器端抓到的事實，絕不編造；上游掛了就回通用錯誤，不洩漏細節。
 // 天氣 in-memory 快取 10 分鐘；匯率快取 10 分鐘（牌價一天才變一次）；台股收盤快取 10 分鐘（收盤價一天只變一次）；新聞不快取（RSS 本身就是最新的）。
 
@@ -49,6 +50,10 @@ const CITY_ALIASES = {
   '馬公': '澎湖', '白沙': '澎湖', '西嶼': '澎湖', '望安': '澎湖', '七美': '澎湖',
   '金城': '金門', '金湖': '金門', '金沙': '金門', '烈嶼': '金門',
   '南竿': '馬祖', '北竿': '馬祖', '東引': '馬祖', '莒光': '馬祖',
+  // v2.12.63：著名景點也對到縣市（與 index.html 同步；舊版 city=墾丁 默默回高雄）
+  '西門町': '台北', '九份': '新北', '福隆': '新北', '貢寮': '新北', '野柳': '新北',
+  '日月潭': '南投', '清境': '南投', '溪頭': '南投', '合歡山': '南投', '武陵': '台中',
+  '太魯閣': '花蓮', '墾丁': '屏東',
 };
 
 // WMO 天氣代碼 → 繁中
@@ -163,8 +168,8 @@ async function fetchWeather(city) {
   const [lat, lon] = CITIES[city] || CITIES['高雄'];
   const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon
     + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m'
-    + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'
-    + '&timezone=Asia%2FTaipei&forecast_days=4'; // v2.12.60：拉到 4 天，問後天／大後天有真資料（舊版只有今明兩天）
+    + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max'
+    + '&timezone=Asia%2FTaipei&forecast_days=7'; // v2.12.60：拉到 4 天；v2.12.63：拉到 7 天＋紫外線（問週末天氣／紫外線有真資料，舊版只有 4 天且無紫外線）
   const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   if (!res.ok) throw new Error('weather upstream ' + res.status);
   const d = await res.json();
@@ -177,6 +182,7 @@ async function fetchWeather(city) {
     max: (daily.temperature_2m_max || [])[i],
     min: (daily.temperature_2m_min || [])[i],
     rainChance: (daily.precipitation_probability_max || [])[i],
+    uv: (daily.uv_index_max || [])[i],
   });
   const body = {
     kind: 'weather',
@@ -193,7 +199,7 @@ async function fetchWeather(city) {
     },
     today: day(0),
     tomorrow: day(1),
-    days: [day(0), day(1), day(2), day(3)], // v2.12.60：含後天／大後天（today/tomorrow 保留，舊客戶端不受影響）
+    days: [day(0), day(1), day(2), day(3), day(4), day(5), day(6)], // v2.12.60：含後天／大後天；v2.12.63：含 7 天（today/tomorrow 保留，舊客戶端不受影響）
   };
   weatherCache.set(city, { at: Date.now(), body });
   return body;
@@ -261,6 +267,46 @@ async function fetchTwstockMonth(symbol, y, m) {
   if (!d || d.stat !== 'OK' || !Array.isArray(d.data) || !d.data.length) return null;
   return d;
 }
+/* ---- 上櫃收盤（v2.12.63）：櫃買中心 OpenAPI 每日收盤行情（免費免 key）；上市查不到才退這裡（舊版問上櫃股如環球晶直接回連不上） ---- */
+export function parseTpexQuote(row) {
+  if (!row || typeof row !== 'object') return null;
+  const close = twNum(row.Close), change = twNum(row.Change);
+  if (!isFinite(close) || !isFinite(change)) return null;
+  const dm = String(row.Date || '').match(/^(\d{3})(\d{2})(\d{2})$/); // 民國 yyyymmdd（1151204）
+  if (!dm) return null;
+  const prev = close - change;
+  return {
+    kind: 'twstock',
+    symbol: String(row.SecuritiesCompanyCode || ''),
+    name: String(row.CompanyName || ''),
+    date: (Number(dm[1]) + 1911) + '-' + dm[2] + '-' + dm[3],
+    open: twNum(row.Open),
+    high: twNum(row.High),
+    low: twNum(row.Low),
+    close,
+    change,
+    changePct: prev ? Math.round(change / prev * 10000) / 100 : 0,
+    volume: twNum(row.TradingShares),
+    turnover: twNum(row.TransactionAmount),
+    trades: twNum(row.TransactionNumber),
+    source: '證券櫃檯買賣中心',
+    fetchedAt: new Date().toISOString(),
+  };
+}
+async function fetchTpexQuote(symbol) {
+  // OpenAPI 一次回全部上櫃行情（約 5MB）；只抽出該代號那一筆物件解析，不整包 JSON.parse 省 CPU
+  const res = await fetch('https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes', {
+    headers: { 'User-Agent': NEWS_UA, Accept: 'application/json' },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw new Error('tpex upstream ' + res.status);
+  const text = await res.text();
+  const m = text.match(new RegExp('\\{[^{}]*"SecuritiesCompanyCode":"' + symbol + '"[^{}]*\\}'));
+  if (!m) return null;
+  let row = null;
+  try { row = JSON.parse(m[0]); } catch (e) { return null; }
+  return parseTpexQuote(row);
+}
 async function fetchTwstock(symbol) {
   const cached = twCache.get(symbol);
   if (cached && Date.now() - cached.at < TW_CACHE_MS) return cached.body;
@@ -270,7 +316,16 @@ async function fetchTwstock(symbol) {
     try { d = await fetchTwstockMonth(symbol, ym.y, ym.m); } catch (e) { d = null; }
     if (d) break; // 當月還沒開市（月初）才退到上個月；代號錯誤兩月都拿不到，最後丟錯
   }
-  if (!d) throw new Error('twse no data');
+  if (!d) {
+    // v2.12.63：證交所查不到就退櫃買中心（上櫃股）；兩邊都沒有才丟錯
+    let otc = null;
+    try { otc = await fetchTpexQuote(symbol); } catch (e) { otc = null; }
+    if (otc && otc.symbol === symbol) {
+      twCache.set(symbol, { at: Date.now(), body: otc });
+      return otc;
+    }
+    throw new Error('twse no data');
+  }
   const row = d.data[d.data.length - 1];
   const close = twNum(row[6]), change = twNum(row[7]);
   if (!isFinite(close) || !isFinite(change)) throw new Error('twse bad row');

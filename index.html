@@ -18218,14 +18218,41 @@
         function weekFacts() {
             var now = new Date();
             var dow = (now.getDay() + 6) % 7; /* 週一=0 */
-            var total = 0, parts = [];
+            var target = (typeof getTargetMinutes === 'function') ? getTargetMinutes() : 480;
+            var total = 0, overtime = 0, parts = [];
             for (var i = 0; i <= dow; i++) {
                 var d = new Date(now); d.setDate(now.getDate() - (dow - i));
                 var m = Math.round(dayTotal(dayKeyOf(d)));
                 total += m;
+                overtime += Math.max(0, m - target);
                 parts.push('週' + '一二三四五六日'[i] + ' ' + fmtHM(m));
             }
-            return '[本週工時事實] 本週（週一至今）累計 ' + fmtHM(total) + '（' + Math.round(total) + ' 分鐘）。各日：' + parts.join('、') + '。';
+            /* v2.12.63：本週加班也給真數字（舊版問「這週加班多少」只有今日事實、模型算不出本週加班） */
+            return '[本週工時事實] 本週（週一至今）累計 ' + fmtHM(total) + '（' + Math.round(total) + ' 分鐘），本週加班 ' + fmtHM(overtime) + '（超過每日目標 ' + fmtHM(target) + ' 的部分）。各日：' + parts.join('、') + '。';
+        }
+        /* v2.12.63：昨天／上週也給真數字（舊版問昨天給今天數字、問上週給本週數字，答錯日子） */
+        function yesterdayFacts() {
+            var now = new Date();
+            var y = new Date(now); y.setDate(now.getDate() - 1);
+            var target = (typeof getTargetMinutes === 'function') ? getTargetMinutes() : 480;
+            var m = Math.round(dayTotal(dayKeyOf(y)));
+            var s = '[昨日工時事實] 昨天（' + (y.getMonth() + 1) + '/' + y.getDate() + ' 週' + '日一二三四五六'[y.getDay()] + '）上了 ' + fmtHM(m) + '（' + m + ' 分鐘），目標 ' + fmtHM(target) + '，加班 ' + fmtHM(Math.max(0, m - target)) + '。';
+            if (m <= 0) s += '昨天沒有打卡紀錄。';
+            return s + '請用這些數字回答，數字要準。';
+        }
+        function lastWeekFacts() {
+            var now = new Date();
+            var dow = (now.getDay() + 6) % 7; /* 週一=0 */
+            var target = (typeof getTargetMinutes === 'function') ? getTargetMinutes() : 480;
+            var total = 0, overtime = 0, days = 0;
+            var mon = new Date(now); mon.setDate(now.getDate() - dow - 7);
+            var sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+            for (var i = 0; i < 7; i++) {
+                var d = new Date(mon); d.setDate(mon.getDate() + i);
+                var m = Math.round(dayTotal(dayKeyOf(d)));
+                if (m > 0) { days++; total += m; overtime += Math.max(0, m - target); }
+            }
+            return '[上週工時事實] 上週（' + (mon.getMonth() + 1) + '/' + mon.getDate() + '～' + (sun.getMonth() + 1) + '/' + sun.getDate() + '）累計 ' + fmtHM(total) + '（' + Math.round(total) + ' 分鐘），出勤 ' + days + ' 天，加班 ' + fmtHM(overtime) + '（超過每日目標 ' + fmtHM(target) + ' 的部分）。請用這些數字回答，數字要準。';
         }
         function monthFacts() {
             var now = new Date();
@@ -18245,16 +18272,39 @@
             var s = '[今日工時事實] 今天已上 ' + fmtHM(d.mins) + '（' + d.mins + ' 分鐘），目標 ' + fmtHM(d.target) + '，還差 ' + fmtHM(Math.max(0, d.target - d.mins)) + '。';
             var lines = punchLines(d.records);
             if (lines.length) s += '打卡：' + lines.join('、') + '。';
+            /* v2.12.63：已休息多久也給真數字（舊版問「休息多久了」事實裡沒有休息時數、模型只能猜） */
+            var restMins = 0;
+            for (var ri = 0; ri + 2 < d.records.length; ri += 2) {
+                var rOut = d.records[ri + 1], rIn2 = d.records[ri + 2];
+                if (rOut && rOut.time && rIn2 && rIn2.time) restMins += Math.max(0, (new Date(rIn2.time) - new Date(rOut.time)) / 60000);
+            }
+            var lastRec = d.records.length ? d.records[d.records.length - 1] : null;
+            var restingNow = (d.records.length % 2 === 0 && lastRec && lastRec.time && d.mins < d.target)
+                ? Math.round((Date.now() - new Date(lastRec.time).getTime()) / 60000) : -1;
+            if (restingNow > 0 && restingNow < 720) s += '目前休息中，已休息 ' + fmtHM(restingNow) + '（' + restingNow + ' 分鐘）。';
+            else if (restMins > 0) s += '已休息 ' + fmtHM(Math.round(restMins)) + '（' + Math.round(restMins) + ' 分鐘）。';
             s += '現在 ' + clock + '。請用這些數字回答，數字要準。';
             return s;
         }
         function factsPrefix(kind) {
             if (kind === 'week') return weekFacts();
             if (kind === 'month') return monthFacts();
+            if (kind === 'yesterday') return yesterdayFacts();
+            if (kind === 'lastweek') return lastWeekFacts();
             return todayFacts();
         }
+        /* v2.12.63：自由輸入也依問句選日子（舊版只有快捷按鈕帶 kind，自由問「昨天／上週／這個月」一律給今日事實） */
+        function workFactsKind(text, kind) {
+            var t = String(text || '');
+            if (/昨天|昨日/.test(t)) return 'yesterday';
+            if (/上週|上禮拜|上星期/.test(t)) return 'lastweek';
+            if (/這個月|本月|這月|一個月/.test(t)) return 'month';
+            if (/這週|本週|這禮拜|本禮拜|這星期|本星期|一週|一周/.test(t)) return 'week';
+            if (kind === 'week' || kind === 'month' || kind === 'today') return kind;
+            return 'today';
+        }
         function isWorkQuestion(text) {
-            return /達標|工時|加班|下班|幾點|上了|本週|這週|這個月|本月|打卡|休息|11\s*H|11H|幾小時|幾分|目標/.test(text);
+            return /達標|工時|加班|下班|幾點|上了|本週|這週|這個月|本月|打卡|休息|11\s*H|11H|幾小時|幾分|目標|上多久|還要多久|多久下班|昨天|昨日|上週|上禮拜|上星期/.test(text); /* v2.12.63：「還要上多久／昨天上了幾小時」也算工時題（舊版不帶事實、模型瞎答） */
         }
 
         /* ---- 即時查詢意圖偵測＋事實格式化（v2.12：先抓事實再問模型，絕不編） ---- */
@@ -18281,7 +18331,11 @@
             '卑南': '台東', '關山': '台東', '池上': '台東', '東河': '台東', '長濱': '台東', '鹿野': '台東', '太麻里': '台東', '綠島': '台東', '蘭嶼': '台東',
             '馬公': '澎湖', '白沙': '澎湖', '西嶼': '澎湖', '望安': '澎湖', '七美': '澎湖',
             '金城': '金門', '金湖': '金門', '金沙': '金門', '烈嶼': '金門',
-            '南竿': '馬祖', '北竿': '馬祖', '東引': '馬祖', '莒光': '馬祖'
+            '南竿': '馬祖', '北竿': '馬祖', '東引': '馬祖', '莒光': '馬祖',
+            /* v2.12.63：著名景點也對到縣市（舊版問「墾丁天氣」認不得、默默回高雄） */
+            '西門町': '台北', '九份': '新北', '福隆': '新北', '貢寮': '新北', '野柳': '新北',
+            '日月潭': '南投', '清境': '南投', '溪頭': '南投', '合歡山': '南投', '武陵': '台中',
+            '太魯閣': '花蓮', '墾丁': '屏東'
         };
         function cityNamedIn(text) {
             var t = String(text || '').replace(/臺/g, '台');
@@ -18304,9 +18358,11 @@
            家電句擋掉（舊版「冷氣會冷嗎」誤觸發天氣查詢、事實餵錯邊）；幾度要帶今天／明天／外面或指名城市才算天氣（冰箱幾度不觸發） */
         function detectWeather(text) {
             var t = String(text || '').replace(/臺/g, '台');
-            if (/天氣|下雨|氣溫|颱風|下雪|帶傘|雨大/.test(t)) return true;
+            if (/天氣|下雨|氣溫|颱風|下雪|帶傘|雨大|紫外線/.test(t)) return true; /* v2.12.63：紫外線也算天氣（事實裡有紫外線最高值） */
             if (/冷氣|冰箱|空調|冷凍|冷藏|暖氣/.test(t)) return false;
             if (/會冷|會熱|冷不冷|熱不熱|冷嗎|熱嗎/.test(t)) return true;
+            /* v2.12.63：「明天要穿外套嗎」也算天氣（舊版查不到事實、模型只能瞎答）；帶今天／明天／出門或指名城市才算，買外套不誤觸發 */
+            if (/穿外套|防曬/.test(t) && (/今天|明天|後天|外面|出門/.test(t) || cityNamedIn(t))) return true;
             if (/幾度/.test(t) && (/今天|明天|外面|室外/.test(t) || cityNamedIn(t))) return true;
             return false;
         }
@@ -18318,8 +18374,8 @@
         function detectTwindex(text) {
             var t = String(text || '');
             if (/大盤雞/.test(t)) return null;
-            if (/大盤|加權指數|台股指數/.test(t) && /收|漲|跌|多少|幾點|行情|表現|如何|怎樣|今天|走勢|指數/.test(t)) return { kind: 'twindex' };
-            if (!extractTwstock(t) && /台股/.test(t) && /收多少|收盤|多少點|幾點|行情/.test(t)) return { kind: 'twindex' };
+            if (/大盤|加權指數|台股指數|股市/.test(t) && /收|漲|跌|多少|幾點|行情|表現|如何|怎樣|今天|走勢|指數/.test(t)) return { kind: 'twindex' }; /* v2.12.63：「股市收多少」也算大盤 */
+            if (!extractTwstock(t) && /台股/.test(t) && /收多少|收盤|多少點|幾點|行情|漲|跌/.test(t)) return { kind: 'twindex' }; /* v2.12.63：「台股今天漲多少」也算大盤（舊版落回模型瞎答） */
             return null;
         }
         function detectRealtime(text, kind) {
@@ -18359,13 +18415,24 @@
         function formatWeatherFacts(data) {
             if (!data || !data.current) return '';
             var c = data.current, t = data.today || {}, n = data.tomorrow || {};
+            function dayLine(label, d) {
+                if (!d || d.max == null) return '';
+                var wd = '';
+                var dt = new Date((d.date || '') + 'T00:00:00');
+                if (!isNaN(dt.getTime())) wd = ' 週' + '日一二三四五六'[dt.getDay()]; /* v2.12.63：帶星期，問週末天氣對得上日子 */
+                var line = label + '（' + (d.date || '') + wd + '）：' + (d.desc || '') + '，最高 ' + d.max + '°C／最低 ' + d.min + '°C，降雨機率 ' + d.rainChance + '%';
+                if (typeof d.uv === 'number') line += '，紫外線最高 ' + d.uv; /* v2.12.63：紫外線也給真資料 */
+                return line + '。';
+            }
             var s = '[即時天氣事實｜來源：Open-Meteo，' + fmtTpeTime(data.fetchedAt) + ' 抓取] ' + (data.city || '') + '現在：' + (c.desc || '') + '，' + c.temp + '°C，體感 ' + c.feelsLike + '°C，濕度 ' + c.humidity + '%，風速 ' + c.wind + ' km/h。';
-            if (t.max != null) s += '今日：' + (t.desc || '') + '，最高 ' + t.max + '°C／最低 ' + t.min + '°C，降雨機率 ' + t.rainChance + '%。';
-            if (n.max != null) s += '明日：' + (n.desc || '') + '，最高 ' + n.max + '°C／最低 ' + n.min + '°C，降雨機率 ' + n.rainChance + '%。';
-            /* v2.12.60：後天／大後天也給真資料（舊版問後天只有今明兩天、模型拿明天頂替） */
+            s += dayLine('今日', t);
+            s += dayLine('明日', n);
+            /* v2.12.60：後天／大後天也給真資料（舊版問後天只有今明兩天、模型拿明天頂替）；v2.12.63：拉到 7 天，問週末／下週也有真資料 */
             var days = (data && Array.isArray(data.days)) ? data.days : [];
-            if (days[2] && days[2].max != null) s += '後天（' + (days[2].date || '') + '）：' + (days[2].desc || '') + '，最高 ' + days[2].max + '°C／最低 ' + days[2].min + '°C，降雨機率 ' + days[2].rainChance + '%。';
-            if (days[3] && days[3].max != null) s += '大後天（' + (days[3].date || '') + '）：' + (days[3].desc || '') + '，最高 ' + days[3].max + '°C／最低 ' + days[3].min + '°C，降雨機率 ' + days[3].rainChance + '%。';
+            var labels = ['今日', '明日', '後天', '大後天'];
+            for (var i = 2; i < days.length && i < 7; i++) {
+                s += dayLine(labels[i] || '預報', days[i]);
+            }
             return s + '請只根據這些事實回答，註明來源與時間；沒有的事不要編。';
         }
         /* ---- 匯率查詢（v2.12.11）：先抓事實再問模型，絕不編；金額只認阿拉伯數字，沒寫金額就是 1 單位 ---- */
@@ -18416,10 +18483,19 @@
                 if (!isFinite(v) || v <= 0) continue;
                 if (before.endsWith('/') || after.startsWith('/')) continue; /* 日期的一部分 */
                 if (/^[年月日點]/.test(after)) continue; /* 年份／日期／時間的一部分 */
-                /* v2.12.60：阿拉伯數字後接萬／億／千要乘倍數（舊版「100萬越南盾」把金額算成 100） */
-                if (after.startsWith('億')) v *= 100000000;
-                else if (after.startsWith('萬')) v *= 10000;
-                else if (after.startsWith('千')) v *= 1000;
+                /* v2.12.60：阿拉伯數字後接萬／億／千要乘倍數（舊版「100萬越南盾」把金額算成 100）；
+                   v2.12.63：複合金額也認得（100萬5千＝1005000、1億2千萬＝120000000、2千萬＝20000000，舊版只算頭段） */
+                if (after.startsWith('億')) {
+                    v *= 100000000;
+                    var tailY = after.slice(1).match(/^(\d+(?:\.\d+)?)(千萬|萬|千)/);
+                    if (tailY) v += parseFloat(tailY[1]) * (tailY[2] === '千萬' ? 10000000 : tailY[2] === '萬' ? 10000 : 1000);
+                } else if (after.startsWith('萬')) {
+                    v *= 10000;
+                    var tailW = after.slice(1).match(/^(\d+(?:\.\d+)?)千/);
+                    if (tailW) v += parseFloat(tailW[1]) * 1000;
+                } else if (after.startsWith('千')) {
+                    v *= (after[1] === '萬' ? 10000000 : 1000);
+                }
                 cands.push({ v: v, raw: m[1] });
             }
             /* 年份形狀（1900～2099 整數）後面還有真金額時，年份讓位 */
@@ -18458,7 +18534,14 @@
             return { base: first, target: other, amount: amount };
         }
         function detectFx(text) {
-            if (/匯率|換算|換多少|等於多少|兌換|美金|美元|日圓|日幣|歐元|人民幣|英鎊|港幣|澳幣|韓元|韓圜|新幣|加幣|泰銖|泰幣|紐幣|紐西蘭幣|瑞郎|瑞士法郎|披索|越南盾|越盾|馬幣|令吉|印尼盾|印尼幣|台幣/.test(text)) return extractFx(text); /* v2.12.60：新貨幣名稱也觸發 */
+            if (/匯率|換算|換多少|等於多少|兌換/.test(text)) return extractFx(text);
+            /* v2.12.63：觸發名單直接用貨幣名單本身（舊版手寫清單漏了韓幣／港元／澳元／新加坡幣／菲幣／紐元，認得卻不觸發） */
+            for (var i = 0; i < FX_CURRENCIES.length; i++) {
+                var names = FX_CURRENCIES[i].names;
+                for (var j = 0; j < names.length; j++) {
+                    if (text.indexOf(names[j]) !== -1) return extractFx(text);
+                }
+            }
             if (/\b(USD|JPY|EUR|CNY|GBP|HKD|AUD|KRW|SGD|CAD|THB|NZD|CHF|PHP|VND|MYR|IDR|TWD|RMB|NTD)\b/i.test(text)) return extractFx(text);
             return null;
         }
@@ -18527,7 +18610,29 @@
             { code: '2884', names: ['玉山金'] },
             { code: '2892', names: ['第一金'] },
             { code: '2880', names: ['華南金'] },
-            { code: '5871', names: ['中租'] }
+            { code: '5871', names: ['中租'] },
+            /* v2.12.63 補常見具名股票（代號已逐一用證交所 STOCK_DAY 核實名稱；2887 現名台新新光金、2883 現名凱基金，舊名也收） */
+            { code: '2615', names: ['萬海'] },
+            { code: '2885', names: ['元大金'] },
+            { code: '2890', names: ['永豐金'] },
+            { code: '5880', names: ['合庫金'] },
+            { code: '2887', names: ['台新新光金', '台新金'] },
+            { code: '2883', names: ['凱基金', '開發金'] },
+            { code: '2912', names: ['統一超商', '統一超'] }, /* 統一超商是 2912 不是 1216 統一（舊版誤判） */
+            { code: '3481', names: ['群創'] },
+            { code: '2409', names: ['友達'] },
+            { code: '2327', names: ['國巨'] },
+            { code: '2379', names: ['瑞昱'] },
+            { code: '6669', names: ['緯穎'] },
+            { code: '4938', names: ['和碩'] },
+            { code: '2408', names: ['南亞科'] },
+            { code: '2344', names: ['華邦電'] },
+            /* v2.12.63 補上櫃具名股票（代號已用櫃買中心 OpenAPI 核實名稱，realtime.js 查不到上市就退櫃買） */
+            { code: '6488', names: ['環球晶'] },
+            { code: '5347', names: ['世界先進'] },
+            { code: '3105', names: ['穩懋'] },
+            { code: '6147', names: ['頎邦'] },
+            { code: '5483', names: ['中美晶'] }
         ];
         function extractTwstock(text) {
             var t = String(text || '').replace(/臺/g, '台');
@@ -18556,6 +18661,7 @@
         function detectTwstock(text) {
             var s = extractTwstock(text);
             if (!s) return null;
+            if (s.named && s.symbol === '1216' && /發票/.test(text)) return null; /* v2.12.63：「統一發票多少錢」是發票不是股票（舊版誤觸發查 1216） */
             /* v2.12.44：具名股票放寬問法（多少錢／幾塊／如何，查得到事實、餵給模型不傷）；
                純數字代號收緊（拿掉「價格」，舊版「冰箱價格 25900」誤觸發台股查詢、查無代號就整句失敗） */
             if (s.named) {
@@ -18572,7 +18678,7 @@
             if (!data || typeof data.close !== 'number') return '';
             var chg = (data.change >= 0 ? '+' : '') + fmtNum(data.change, 2);
             var pct = (data.changePct >= 0 ? '+' : '') + Number(data.changePct).toFixed(2) + '%';
-            var s = '[即時台股事實｜來源：臺灣證券交易所，' + fmtTpeTime(data.fetchedAt) + ' 抓取] '
+            var s = '[即時台股事實｜來源：' + (data.source || '臺灣證券交易所') + '，' + fmtTpeTime(data.fetchedAt) + ' 抓取] ' /* v2.12.63：上櫃股來源是櫃買中心，照資料標 */
                 + data.symbol + ' ' + (data.name || '') + ' ' + data.date + ' 收盤價 ' + fmtNum(data.close, 2) + ' 元，'
                 + '漲跌 ' + chg + ' 元（' + pct + '），開盤 ' + fmtNum(data.open, 2) + '／最高 ' + fmtNum(data.high, 2) + '／最低 ' + fmtNum(data.low, 2)
                 + '，成交量 ' + fmtNum(data.volume / 1000, 0) + ' 張，成交金額 ' + fmtNum(data.turnover / 100000000, 1) + ' 億元，成交筆數 ' + fmtNum(data.trades, 0) + ' 筆。';
@@ -18750,7 +18856,7 @@
                 chars += t.length;
             }
             /* 工時題加帶核心畫像：最多 2 條規律事實（數據學到的固定作息） */
-            if (kind === 'today' || kind === 'week' || kind === 'month' || isWorkQuestion(text)) {
+            if (kind === 'today' || kind === 'week' || kind === 'month' || kind === 'yesterday' || kind === 'lastweek' || isWorkQuestion(text)) { /* v2.12.63：昨天／上週也算工時題 */
                 var pfacts = patterns.facts || [];
                 for (i = 0; i < pfacts.length && picked.length < MEM_RETRIEVE_MAX; i++) {
                     var f = pfacts[i];
@@ -18783,11 +18889,16 @@
             parts.push('[現在時間] ' + nowD.getFullYear() + '年' + (nowD.getMonth() + 1) + '月' + nowD.getDate() + '日'
                 + wds[nowD.getDay()] + ' ' + String(nowD.getHours()).padStart(2, '0') + ':' + String(nowD.getMinutes()).padStart(2, '0')
                 + '（台灣時間）。');
-            var mem = memoryBlock(text, kind);
+            var effKind = workFactsKind(text, kind); /* v2.12.63：依問句選日子（昨天／上週／本週／本月），不只看快捷按鈕 */
+            var mem = memoryBlock(text, effKind);
             if (mem) parts.push(mem);
             if (extraFacts) parts.push(extraFacts);
+            /* v2.12.63：在地美食／旅遊帶城市（舊版問「附近有什麼好吃的」模型不知道在哪個城市、容易編店家） */
+            if (kind === 'food' || kind === 'travel' || /好吃|美食|餐廳|去哪玩|旅遊|景點|出遊/.test(text)) {
+                parts.push('[使用者城市] ' + extractCity(text) + '（自動定位存的城市，可能不準；回答在地美食／旅遊問題時以此城市為準並提醒使用者，查不到的店家不要編造）。');
+            }
             if (kind === 'today' || kind === 'week' || kind === 'month' || isWorkQuestion(text)) {
-                parts.push(factsPrefix(kind || 'today'));
+                parts.push(factsPrefix(effKind));
             }
             var current = (parts.length ? parts.join('\n') + '\n\n' : '') + text;
             var msgs = chatHistory.slice(-12);
@@ -18990,7 +19101,51 @@
             if (/^刪筆記[？?！!。.\s]*$/.test(text)) { /* v2.12.60：句尾標點也算 */
                 return '要刪哪一條？打「刪筆記：第 N 條」或「刪筆記：內容」，或先打「我記了什麼」看看。';
             }
+            /* ---- 記帳彙總（v2.12.63）：「這個月花了多少」本機加總（舊版落回模型、沒有筆記資料只能瞎答） ---- */
+            if (/花了多少|花多少|總共花|記帳總計|支出多少|花費多少/.test(text) && !/時間|工時|多久|心思|力氣/.test(text)) { /* 「花了多少時間」是工時題不劫走 */
+                var scope = '全部', fromTs = 0;
+                var nowN = new Date();
+                if (/這個月|本月|這月/.test(text)) { scope = '這個月'; fromTs = new Date(nowN.getFullYear(), nowN.getMonth(), 1).getTime(); }
+                else if (/今天|今日/.test(text)) { scope = '今天'; fromTs = new Date(nowN.getFullYear(), nowN.getMonth(), nowN.getDate()).getTime(); }
+                else if (/這週|本週|這禮拜/.test(text)) { scope = '這週'; var dowN = (nowN.getDay() + 6) % 7; fromTs = new Date(nowN.getFullYear(), nowN.getMonth(), nowN.getDate() - dowN).getTime(); }
+                var scoped = loadNotes().filter(function (x) { return x.createdAt >= fromTs; });
+                if (!scoped.length) return scope + '還沒記任何事。打「記一筆：……」就能記一筆，例如「記一筆：午餐 120 元」。';
+                var sum = 0, counted = [], noAmt = 0;
+                scoped.forEach(function (x) {
+                    var a = noteAmount(x.text);
+                    if (a > 0) { sum += a; counted.push({ x: x, a: a }); } else noAmt++;
+                });
+                if (!counted.length) return scope + '記了 ' + scoped.length + ' 筆，但都沒有金額，我算不出總共花多少。打「我記了什麼」看看，之後記帳帶金額（例如「記一筆：午餐 120 元」）我就能加總。';
+                var sumLines = counted.map(function (c, i) { return (i + 1) + '. ' + fmtNoteDate(c.x.createdAt) + '「' + c.x.text + '」' + fmtNum(c.a, 0) + ' 元'; });
+                return scope + '共記了 ' + counted.length + ' 筆有金額的筆記，總共 ' + fmtNum(sum, 0) + ' 元：\n' + sumLines.join('\n') + (noAmt ? '\n（另有 ' + noAmt + ' 筆沒寫金額，沒算進去）' : '');
+            }
             return null;
+        }
+        /* 筆記金額萃取（v2.12.63）：優先認帶元／塊的數字（含萬／千倍數與中文金額），沒有才退回最大裸數字 */
+        function noteAmount(text) {
+            var s = String(text || '');
+            var m, best = 0;
+            var re = /([\d,]+(?:\.\d+)?)\s*(萬|千)?\s*(元|塊)/g;
+            while ((m = re.exec(s)) !== null) {
+                var v = parseFloat(m[1].replace(/,/g, ''));
+                if (m[2] === '萬') v *= 10000; else if (m[2] === '千') v *= 1000;
+                if (isFinite(v) && v > best) best = v;
+            }
+            if (best > 0) return best;
+            var cn = s.match(/([一二兩三四五六七八九十百千萬]+)\s*(元|塊)/);
+            if (cn) { var cv = cnAmountToInt(cn[1]); if (cv > 0) return cv; }
+            var re2 = /([\d,]+(?:\.\d+)?)\s*(萬|千)/g;
+            while ((m = re2.exec(s)) !== null) {
+                var v2 = parseFloat(m[1].replace(/,/g, '')) * (m[2] === '萬' ? 10000 : 1000);
+                if (isFinite(v2) && v2 > best) best = v2;
+            }
+            if (best > 0) return best;
+            var re3 = /[\d,]+(?:\.\d+)?/g;
+            while ((m = re3.exec(s)) !== null) {
+                var v3 = parseFloat(m[0].replace(/,/g, ''));
+                if (isFinite(v3) && v3 > best) best = v3;
+            }
+            return best;
         }
 
         /* ---- 提醒／待辦（v2.12.8）：聊天說「提醒我……」就記下來，到時間用 App 現有的 triggerAlarm 推播（App 開著才會響，關掉不會，沒有後端推播就老實講） ---- */
@@ -19022,7 +19177,7 @@
         }
         /* 把「三點」「三十分鐘」「兩小時」這類中文數字先轉成阿拉伯數字，時間解析只認阿拉伯數字 */
         function normalizeCnTime(s) {
-            return s.replace(/([零一二兩三四五六七八九十]+)\s*(?:個\s*)?(點|小時|分(?:鐘)?)/g, function (all, num, unit) {
+            return s.replace(/([零一二兩三四五六七八九十]+)\s*(?:個\s*)?(點|小時|分(?:鐘)?|天|週|星期|禮拜)/g, function (all, num, unit) { /* v2.12.63：三天後／兩週後也轉阿拉伯（舊版看不懂直接報錯） */
                 var n = cnNumToInt(num);
                 return isNaN(n) ? all : (n + unit);
             }).replace(/([零一二兩三四五六七八九十]+)\s*(月|號|日)/g, function (all, num, unit) {
@@ -19100,7 +19255,16 @@
                 }
                 return d.getTime();
             }
-            if (/半\s*(?:個)?\s*小?時後/.test(s)) {
+            /* v2.12.63：一個半小時後／1.5小時後／一小時半後也認得（舊版一個半小時排成 30 分鐘、1.5 小時排成 5 小時） */
+            if ((m = s.match(/([一二兩三四五六七八九十]+|\d+(?:\.\d+)?)\s*個\s*半\s*小?時後/))) {
+                var nHalf = /^\d/.test(m[1]) ? parseFloat(m[1]) : cnNumToInt(m[1]);
+                if (isNaN(nHalf) || nHalf <= 0) return { error: '這個時間我看不懂，再說一次，例如「提醒我一個半小時後喝水」。' };
+                at = Date.now() + (nHalf * 60 + 30) * 60000;
+                rest = s.replace(m[0], ' ');
+            } else if ((m = s.match(/(\d+(?:\.\d+)?)\s*小時半後/))) {
+                at = Date.now() + (parseFloat(m[1]) * 60 + 30) * 60000;
+                rest = s.replace(m[0], ' ');
+            } else if (/半\s*(?:個)?\s*小?時後/.test(s)) {
                 at = Date.now() + 30 * 60000;
                 rest = s.replace(/半\s*(?:個)?\s*小?時後/, ' ');
             } else if ((m = s.match(/(\d+)\s*小時\s*(\d+)\s*分(?:鐘)?\s*後/))) {
@@ -19108,9 +19272,9 @@
                 if (mins <= 0 || mins > 7 * 24 * 60) return { error: '提醒時間要在 1 分鐘～7 天內。' };
                 at = Date.now() + mins * 60000;
                 rest = s.replace(m[0], ' ');
-            } else if ((m = s.match(/(\d+)\s*小時後/))) {
-                var hrs = +m[1];
-                if (hrs <= 0 || hrs > 7 * 24) return { error: '提醒時間要在 1 分鐘～7 天內。' };
+            } else if ((m = s.match(/(\d+(?:\.\d+)?)\s*小時後/))) {
+                var hrs = parseFloat(m[1]);
+                if (!(hrs > 0) || hrs > 7 * 24) return { error: '提醒時間要在 1 分鐘～7 天內。' };
                 at = Date.now() + hrs * 3600000;
                 rest = s.replace(m[0], ' ');
             } else if ((m = s.match(/(\d+)\s*分(?:鐘)?後/))) {
@@ -19118,7 +19282,48 @@
                 if (mm <= 0 || mm > 7 * 24 * 60) return { error: '提醒時間要在 1 分鐘～7 天內。' };
                 at = Date.now() + mm * 60000;
                 rest = s.replace(m[0], ' ');
-            } else if ((m = s.match(/(下\s*(?:週|星期|禮拜)|這\s*(?:週|星期|禮拜)|週|星期|禮拜)\s*([一二三四五六日天])\s*(?:(上午|早上|中午|下午|傍晚|晚上|凌晨)\s*)?(?:(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分|半)?)?)?/))) {
+            } else if ((m = s.match(/(?:(\d+)\s*天後|(\d+)\s*(?:週|星期|禮拜)後)\s*(?:(上午|早上|中午|下午|傍晚|晚上|凌晨)\s*)?(?:(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分?|半)?)?)?/))) {
+                /* v2.12.63：三天後／兩週後也認得（舊版看不懂直接報錯）；沒講幾點預設 9:00 */
+                var cpA = clockParts(m[3] || '', m[4], m[5], m[6], m[0]);
+                if (!cpA) return { error: '這個時間我看不懂，再說一次，例如「提醒我三天後 9:00 開會」。' };
+                var offA = m[1] != null ? +m[1] : (+m[2]) * 7;
+                if (!(offA >= 1) || offA > 60) return { error: '提醒時間要在 1～60 天內。' };
+                at = clockToday(cpA.h, cpA.min, offA);
+                rest = s.replace(m[0], ' ');
+            } else if ((m = s.match(/(?:下\s*個?\s*月\s*底|月\s*底|下\s*個?\s*月\s*初|月\s*初)\s*(?:(上午|早上|中午|下午|傍晚|晚上|凌晨)\s*)?(?:(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分?|半)?)?)?/))) {
+                /* v2.12.63：月底／月初也認得（舊版排成今天）；沒講幾點預設 9:00 */
+                var cpB = clockParts(m[1] || '', m[2], m[3], m[4], m[0]);
+                if (!cpB) return { error: '這個時間我看不懂，再說一次，例如「提醒我月底 9:00 繳費」。' };
+                var isEnd = /底/.test(m[0]);
+                var nextM = /^下/.test(m[0].trim());
+                var ty = now.getFullYear(), tm = now.getMonth() + (nextM ? 1 : 0);
+                var tDay = isEnd ? new Date(ty, tm + 1, 0).getDate() : 1;
+                var candB = new Date(ty, tm, tDay, cpB.h, cpB.min, 0, 0);
+                if (candB.getTime() <= Date.now()) {
+                    tm += 1;
+                    tDay = isEnd ? new Date(ty, tm + 1, 0).getDate() : 1;
+                    candB = new Date(ty, tm, tDay, cpB.h, cpB.min, 0, 0);
+                }
+                at = candB.getTime();
+                rest = s.replace(m[0], ' ');
+            } else if ((m = s.match(/下\s*個?\s*月\s*(?:(\d{1,2})\s*[號日]?)?\s*(?:(上午|早上|中午|下午|傍晚|晚上|凌晨)\s*)?(?:(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分?|半)?)?)?/))) {
+                /* v2.12.63：下個月5號也認得（舊版排成今天）；沒講幾號預設 1 號、沒講幾點預設 9:00 */
+                var cpC = clockParts(m[2] || '', m[3], m[4], m[5], m[0]);
+                if (!cpC) return { error: '這個時間我看不懂，再說一次，例如「提醒我下個月5號 9:00 繳費」。' };
+                var nmDay = m[1] != null ? +m[1] : 1;
+                var candC = new Date(now.getFullYear(), now.getMonth() + 1, nmDay, cpC.h, cpC.min, 0, 0);
+                if (candC.getDate() !== nmDay) return { error: '這個日期我看不懂（下個月沒有 ' + nmDay + ' 號），再說一次。' };
+                at = candC.getTime();
+                rest = s.replace(m[0], ' ');
+            } else if ((m = s.match(/週\s*末\s*(?:(上午|早上|中午|下午|傍晚|晚上|凌晨)\s*)?(?:(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分?|半)?)?)?/))) {
+                /* v2.12.63：週末＝接下來的週六（舊版看不懂、排成下一個該小時）；沒講幾點預設 9:00 */
+                var cpD2 = clockParts(m[1] || '', m[2], m[3], m[4], m[0]);
+                if (!cpD2) return { error: '這個時間我看不懂，再說一次，例如「提醒我週末 9:00 出門」。' };
+                var offSat = (6 - now.getDay() + 7) % 7;
+                at = clockToday(cpD2.h, cpD2.min, offSat);
+                if (at <= Date.now()) at = clockToday(cpD2.h, cpD2.min, offSat + 7);
+                rest = s.replace(m[0], ' ');
+            } else if ((m = s.match(/(下\s*(?:週|星期|禮拜)|這\s*(?:週|星期|禮拜)|週|星期|禮拜)\s*([一二三四五六日天])\s*(?:(上午|早上|中午|下午|傍晚|晚上|凌晨)\s*)?(?:(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分?|半)?)?)?/))) {
                 /* v2.12.60：週幾也認得（舊版「週五9點」排成今天/明天）；下週＝下一個週一那週的該日；沒講幾點預設 9:00 */
                 var dowMap = { '日': 0, '天': 0, '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6 };
                 var cpW = clockParts(m[3] || '', m[4], m[5], m[6], m[0]);
@@ -19136,50 +19341,63 @@
                     }
                 }
                 rest = s.replace(m[0], ' ');
-            } else if ((m = s.match(/(?:(\d{4})\s*年\s*)?(\d{1,2})\s*月\s*(\d{1,2})\s*[號日]?\s*(?:(上午|早上|中午|下午|傍晚|晚上|凌晨)\s*)?(?:(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分|半)?)?)?/))) {
+            } else if ((m = s.match(/(?:(\d{4})\s*年\s*)?(\d{1,2})\s*月\s*(\d{1,2})\s*[號日]?\s*(?:(上午|早上|中午|下午|傍晚|晚上|凌晨)\s*)?(?:(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分?|半)?)?)?/))) {
                 /* v2.12.60：幾月幾號也認得（舊版「12月25日9點」排成今天）；沒講年份、今年已過就排明年 */
                 var cpD = clockParts(m[4] || '', m[5], m[6], m[7], m[0]);
                 if (!cpD) return { error: '這個時間我看不懂，再說一次，例如「提醒我12月25日 9:00 買蛋糕」。' };
                 at = dateAt(m[1], +m[2], +m[3], cpD);
                 if (at == null) return { error: '這個日期我看不懂（或已經過了），再說一次，例如「提醒我12月25日 9:00 買蛋糕」。' };
                 rest = s.replace(m[0], ' ');
-            } else if ((m = s.match(/(\d{1,2})\/(\d{1,2})\s*(?:(上午|早上|中午|下午|傍晚|晚上|凌晨)\s*)?(?:(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分|半)?)?)?/))) {
+            } else if ((m = s.match(/(\d{1,2})\/(\d{1,2})\s*(?:(上午|早上|中午|下午|傍晚|晚上|凌晨)\s*)?(?:(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分?|半)?)?)?/))) {
                 /* v2.12.60：12/25 這種斜線日期也認得 */
                 var cpS = clockParts(m[3] || '', m[4], m[5], m[6], m[0]);
                 if (!cpS) return { error: '這個時間我看不懂，再說一次，例如「提醒我12/25 9:00 買蛋糕」。' };
                 at = dateAt(null, +m[1], +m[2], cpS);
                 if (at == null) return { error: '這個日期我看不懂，再說一次，例如「提醒我12/25 9:00 買蛋糕」。' };
                 rest = s.replace(m[0], ' ');
-            } else if ((m = s.match(/後\s*天\s*(?:(上午|早上|中午|下午|傍晚|晚上|凌晨)\s*)?(?:(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分|半)?)?)?/))) {
-                /* v2.12.57：後天也認得（舊版「後天9點」排成今天、已過還被推去明天）；v2.12.60：沒講幾點預設 9:00 */
+            } else if ((m = s.match(/(\d{1,2})\s*[號日]\s*(?:(上午|早上|中午|下午|傍晚|晚上|凌晨)\s*)?(?:(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分?|半)?)?)?/))) {
+                /* v2.12.63：裸「5號」也認得（舊版排成今天）；本月該日還沒到就排本月、過了排下個月；沒講幾點預設 9:00 */
+                var cpE = clockParts(m[2] || '', m[3], m[4], m[5], m[0]);
+                if (!cpE) return { error: '這個時間我看不懂，再說一次，例如「提醒我5號 9:00 繳費」。' };
+                var bareDay = +m[1];
+                var candE = new Date(now.getFullYear(), now.getMonth(), bareDay, cpE.h, cpE.min, 0, 0);
+                if (candE.getDate() !== bareDay) return { error: '這個日期我看不懂（這個月沒有 ' + bareDay + ' 號），再說一次。' };
+                if (candE.getTime() <= Date.now()) {
+                    candE = new Date(now.getFullYear(), now.getMonth() + 1, bareDay, cpE.h, cpE.min, 0, 0);
+                    if (candE.getDate() !== bareDay) return { error: '這個日期我看不懂（下個月沒有 ' + bareDay + ' 號），再說一次。' };
+                }
+                at = candE.getTime();
+                rest = s.replace(m[0], ' ');
+            } else if ((m = s.match(/(?:大\s*後\s*天|後\s*天)\s*(?:(上午|早上|中午|下午|傍晚|晚上|凌晨)\s*)?(?:(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分?|半)?)?)?/))) {
+                /* v2.12.57：後天也認得（舊版「後天9點」排成今天、已過還被推去明天）；v2.12.60：沒講幾點預設 9:00；v2.12.63：大後天＝3 天後（舊版被當後天、事由還多一個「大」） */
                 var cp0 = clockParts(m[1] || '', m[2], m[3], m[4], m[0]);
                 if (!cp0) return { error: '這個時間我看不懂，再說一次，例如「提醒我後天 9:00 打卡」。' };
-                at = clockToday(cp0.h, cp0.min, 2);
+                at = clockToday(cp0.h, cp0.min, /^大/.test(m[0].trim()) ? 3 : 2);
                 rest = s.replace(m[0], ' ');
-            } else if ((m = s.match(/明\s*天\s*(?:(上午|早上|中午|下午|傍晚|晚上|凌晨)\s*)?(?:(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分|半)?)?)?/))) {
+            } else if ((m = s.match(/明\s*天\s*(?:(上午|早上|中午|下午|傍晚|晚上|凌晨)\s*)?(?:(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分?|半)?)?)?/))) {
                 var cp1 = clockParts(m[1] || '', m[2], m[3], m[4], m[0]); /* v2.12.60：沒講幾點預設 9:00（舊版「明天繳費」直接報錯） */
                 if (!cp1) return { error: '這個時間我看不懂，再說一次，例如「提醒我明天 9:00 打卡」。' };
                 at = clockToday(cp1.h, cp1.min, 1);
                 rest = s.replace(m[0], ' ');
-            } else if ((m = s.match(/(明早|明晨|明晚)\s*(?:(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分|半)?)?)?/))) {
+            } else if ((m = s.match(/(明早|明晨|明晚)\s*(?:(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分?|半)?)?)?/))) {
                 /* v2.12.57：明早／明晚也認得（舊版「明晚8點」排成今天早上 8:00）；v2.12.60：沒講幾點明早 8:00／明晚 20:00 */
                 var cp5 = clockParts(m[1], m[2], m[3], m[4], m[0]);
                 if (!cp5) return { error: '這個時間我看不懂，再說一次，例如「提醒我明晚 8:00 買東西」。' };
                 at = clockToday(cp5.h, cp5.min, 1);
                 rest = s.replace(m[0], ' ');
-            } else if ((m = s.match(/(上午|早上|今早|今晨|中午|下午|傍晚|晚上|今晚|凌晨)\s*(?:(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分|半)?)?)?/))) {
+            } else if ((m = s.match(/(上午|早上|今早|今晨|中午|下午|傍晚|晚上|今晚|凌晨)\s*(?:(\d{1,2})(?:\s*[：:](\d{1,2})|\s*點(?:\s*(\d{1,2})\s*分?|半)?)?)?/))) {
                 var cp2 = clockParts(m[1], m[2], m[3], m[4], m[0]); /* v2.12.60：今晚沒講幾點預設 20:00 */
                 if (!cp2) return { error: '這個時間我看不懂，再說一次，例如「提醒我下午三點開會」。' };
                 at = clockToday(cp2.h, cp2.min, 0);
                 if (at <= Date.now()) { at += 24 * 3600000; moved = true; }
                 rest = s.replace(m[0], ' ');
-            } else if ((m = s.match(/(\d{1,2})[：:](\d{2})/))) {
+            } else if ((m = s.match(/(\d{1,2})[：:](\d{1,2})/))) {
                 var h3 = +m[1], min3 = +m[2];
                 if (h3 < 0 || h3 > 23 || min3 < 0 || min3 > 59) return { error: '這個時間我看不懂，再說一次，例如「提醒我 18:00 下班打卡」。' };
                 var nb3 = nextBareClock(h3, min3); /* v2.12.60：3:30 取下一個 3:30（下午說就是 15:30） */
                 at = nb3.at; moved = nb3.moved;
                 rest = s.replace(m[0], ' ');
-            } else if ((m = s.match(/(\d{1,2})\s*點(?:\s*(\d{1,2})\s*分|半)?/))) {
+            } else if ((m = s.match(/(\d{1,2})\s*點(?:\s*(\d{1,2})\s*分?|半)?/))) {
                 var h4 = +m[1];
                 var min4 = m[2] != null ? +m[2] : (m[0].indexOf('半') !== -1 ? 30 : 0);
                 if (h4 < 0 || h4 > 23 || min4 < 0 || min4 > 59) return { error: '這個時間我看不懂，再說一次，例如「提醒我 6 點打卡」。' };
@@ -19190,7 +19408,7 @@
                 return { error: '幾點提醒你？例如「提醒我 18:00 下班打卡」或「提醒我 30 分鐘後喝水」。' };
             }
             rest = (rest || '').replace(/^提醒我[：:]?\s*/, '').replace(/^提醒\s*/, '').trim()
-                .replace(/的時候$/, '').replace(/^[，。、；：\s]+|[，。、；：\s]+$/g, '');
+                .replace(/^的時候\s*/, '').replace(/的時候$/, '').replace(/^[，。、；：\s]+|[，。、；：\s]+$/g, ''); /* v2.12.63：「9點的時候開會」事由不再帶「的時候」；各分支分鐘的「分」可省略（8點15 也認得，舊版事由變「15開會」） */
             if (!rest) return { error: '提醒你什麼？例如「提醒我 18:00 下班打卡」。' };
             return { at: at, text: rest, moved: moved };
         }
@@ -19253,7 +19471,7 @@
             showTyping();
             var ctrl = null;
             try { ctrl = new AbortController(); } catch (e) {}
-            var timer = setTimeout(function () { try { if (ctrl) ctrl.abort(); } catch (e) {} }, 35000);
+            var timer = setTimeout(function () { try { if (ctrl) ctrl.abort(); } catch (e) {} }, 60000); /* v2.12.63：伺服器端重試＋換備援＋續寫最久可能超過 35 秒，舊版會先斷線把快好的回覆丟掉 */
             var opts = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: msgs }) };
             if (ctrl) opts.signal = ctrl.signal;
             fetch('/api/ai', opts).then(function (r) {
@@ -19319,7 +19537,7 @@
                 + (rt.kind === 'twstock' ? '&symbol=' + encodeURIComponent(rt.symbol) : '');
             var ctrl = null;
             try { ctrl = new AbortController(); } catch (e) {}
-            var timer = setTimeout(function () { try { if (ctrl) ctrl.abort(); } catch (e) {} }, 15000);
+            var timer = setTimeout(function () { try { if (ctrl) ctrl.abort(); } catch (e) {} }, 30000); /* v2.12.63：大盤連假要往回找交易日、伺服器端最久可能超過 15 秒，舊版會先斷線誤報連不上 */
             var opts = { method: 'GET' };
             if (ctrl) opts.signal = ctrl.signal;
             fetch(url, opts).then(function (r) {
@@ -19711,7 +19929,8 @@
                 var raw = lsGet('cachedWeather');
                 if (raw) {
                     var w = JSON.parse(raw);
-                    if (w && typeof w.temp === 'number') return { temp: Math.round(w.temp), desc: w.text || '', icon: w.icon || '☀️', pop: (typeof w.popMax === 'number' ? w.popMax : 0), city: w.city || '', ydayTemp: ydayTemp };
+                    /* v2.12.63：超過 6 小時的 App 天氣不用（舊版不管多舊都拿來講、早安簡報可能報昨天的溫度）；太舊就往下走即時抓取 */
+                    if (w && typeof w.temp === 'number' && w.time && (Date.now() - w.time) <= 360 * 60000) return { temp: Math.round(w.temp), desc: w.text || '', icon: w.icon || '☀️', pop: (typeof w.popMax === 'number' ? w.popMax : 0), city: w.city || '', ydayTemp: ydayTemp };
                 }
             } catch (e) {}
             try {
@@ -20159,6 +20378,7 @@
             }
             input.addEventListener('input', autoGrow);
             input.addEventListener('keydown', function (e) {
+                if (e.isComposing || e.keyCode === 229) return; /* v2.12.63：注音／拼音選字按 Enter 是確認候選字，不是送出（舊版會誤送半句話） */
                 if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
                     var v = input.value;
