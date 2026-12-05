@@ -18675,13 +18675,18 @@
             return (/收盤|股價|漲|跌|行情|台股|收多少|現在多少|今天多少|一股/.test(text) || adj) ? { kind: 'twstock', symbol: s.symbol } : null;
         }
         function formatTwstockFacts(data) {
-            if (!data || typeof data.close !== 'number') return '';
-            var chg = (data.change >= 0 ? '+' : '') + fmtNum(data.change, 2);
-            var pct = (data.changePct >= 0 ? '+' : '') + Number(data.changePct).toFixed(2) + '%';
-            var s = '[即時台股事實｜來源：' + (data.source || '臺灣證券交易所') + '，' + fmtTpeTime(data.fetchedAt) + ' 抓取] ' /* v2.12.63：上櫃股來源是櫃買中心，照資料標 */
-                + data.symbol + ' ' + (data.name || '') + ' ' + data.date + ' 收盤價 ' + fmtNum(data.close, 2) + ' 元，'
-                + '漲跌 ' + chg + ' 元（' + pct + '），開盤 ' + fmtNum(data.open, 2) + '／最高 ' + fmtNum(data.high, 2) + '／最低 ' + fmtNum(data.low, 2)
-                + '，成交量 ' + fmtNum(data.volume / 1000, 0) + ' 張，成交金額 ' + fmtNum(data.turnover / 100000000, 1) + ' 億元，成交筆數 ' + fmtNum(data.trades, 0) + ' 筆。';
+            if (!data || typeof data.close !== 'number' || !isFinite(data.close)) return '';
+            var s = '[即時台股事實｜來源：' + (data.source || '臺灣證券交易所') + '，' + fmtTpeTime(data.fetchedAt) + ' 抓取] ' /* v2.12.63：上櫃股來源照資料標（櫃買中心／MIS 即時報價） */
+                + data.symbol + ' ' + (data.name || '') + ' ' + data.date + ' 收盤價 ' + fmtNum(data.close, 2) + ' 元';
+            /* v2.12.64：來源沒給的欄位就略過不編（MIS 非交易時段只有收盤價、沒有漲跌與量） */
+            var segs = [];
+            if (isFinite(data.change) && isFinite(data.changePct)) segs.push('漲跌 ' + (data.change >= 0 ? '+' : '') + fmtNum(data.change, 2) + ' 元（' + (data.changePct >= 0 ? '+' : '') + Number(data.changePct).toFixed(2) + '%）');
+            if (isFinite(data.open) && isFinite(data.high) && isFinite(data.low)) segs.push('開盤 ' + fmtNum(data.open, 2) + '／最高 ' + fmtNum(data.high, 2) + '／最低 ' + fmtNum(data.low, 2));
+            if (isFinite(data.volume)) segs.push('成交量 ' + fmtNum(data.volume / 1000, 0) + ' 張');
+            if (isFinite(data.turnover)) segs.push('成交金額 ' + fmtNum(data.turnover / 100000000, 1) + ' 億元');
+            if (isFinite(data.trades)) segs.push('成交筆數 ' + fmtNum(data.trades, 0) + ' 筆');
+            if (segs.length) s += '，' + segs.join('，');
+            s += '。';
             return s + '這是最近一個交易日的收盤價，請務必註明日期（' + data.date + '）；今天還沒收盤或今天休市時，不要說成今天的收盤價。沒有的事不要編。';
         }
         /* ---- 台股大盤查詢（v2.12.60）：先抓證交所 MI_INDEX 事實再問模型，絕不編 ---- */
@@ -19537,7 +19542,7 @@
                 + (rt.kind === 'twstock' ? '&symbol=' + encodeURIComponent(rt.symbol) : '');
             var ctrl = null;
             try { ctrl = new AbortController(); } catch (e) {}
-            var timer = setTimeout(function () { try { if (ctrl) ctrl.abort(); } catch (e) {} }, 30000); /* v2.12.63：大盤連假要往回找交易日、伺服器端最久可能超過 15 秒，舊版會先斷線誤報連不上 */
+            var timer = setTimeout(function () { try { if (ctrl) ctrl.abort(); } catch (e) {} }, 45000); /* v2.12.63：大盤連假要往回找交易日；v2.12.64：上櫃股要退櫃買／MIS 備援，伺服器端最久可能超過 30 秒，舊版會先斷線誤報連不上 */
             var opts = { method: 'GET' };
             if (ctrl) opts.signal = ctrl.signal;
             fetch(url, opts).then(function (r) {

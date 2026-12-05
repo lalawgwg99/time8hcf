@@ -295,9 +295,10 @@ export function parseTpexQuote(row) {
 }
 async function fetchTpexQuote(symbol) {
   // OpenAPI 一次回全部上櫃行情（約 5MB）；只抽出該代號那一筆物件解析，不整包 JSON.parse 省 CPU
+  // v2.12.64：逾時拉到 25 秒（櫃買伺服器慢，15 秒會先斷線）；抓不到再退 MIS 即時報價
   const res = await fetch('https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes', {
     headers: { 'User-Agent': NEWS_UA, Accept: 'application/json' },
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(25000),
   });
   if (!res.ok) throw new Error('tpex upstream ' + res.status);
   const text = await res.text();
@@ -306,6 +307,69 @@ async function fetchTpexQuote(symbol) {
   let row = null;
   try { row = JSON.parse(m[0]); } catch (e) { return null; }
   return parseTpexQuote(row);
+}
+/* ---- 上櫃備援 2（v2.12.64）：證交所 MIS 即時報價（otc_ 代號）；櫃買 OpenAPI 抓不到時用這裡，免費免 key ---- */
+export function parseMisQuote(row) {
+  if (!row || typeof row !== 'object' || !row.c) return null;
+  const z = twNum(row.z), y = twNum(row.y);
+  const fmtD = (s) => {
+    const m = String(s || '').match(/^(\d{4})(\d{2})(\d{2})$/);
+    return m ? m[1] + '-' + m[2] + '-' + m[3] : '';
+  };
+  const prevWeekday = (s) => {
+    const m = String(s || '').match(/^(\d{4})(\d{2})(\d{2})$/);
+    if (!m) return '';
+    const dt = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    do { dt.setUTCDate(dt.getUTCDate() - 1); } while (dt.getUTCDay() === 0 || dt.getUTCDay() === 6);
+    return dt.getUTCFullYear() + '-' + String(dt.getUTCMonth() + 1).padStart(2, '0') + '-' + String(dt.getUTCDate()).padStart(2, '0');
+  };
+  const base = {
+    kind: 'twstock',
+    symbol: String(row.c),
+    name: String(row.n || ''),
+    source: '臺灣證券交易所即時報價系統',
+    fetchedAt: new Date().toISOString(),
+  };
+  if (isFinite(z)) {
+    // 交易日：z＝最新成交價（收盤後即收盤價），漲跌用 z－昨收 y 算；MIS 成交量 v 單位是張，換回股數讓前端統一除以 1000
+    const change = isFinite(y) ? Math.round((z - y) * 100) / 100 : NaN;
+    const v = twNum(row.v);
+    return {
+      ...base,
+      date: fmtD(row.d),
+      open: twNum(row.o), high: twNum(row.h), low: twNum(row.l),
+      close: z, change,
+      changePct: (isFinite(y) && y) ? Math.round(change / y * 10000) / 100 : NaN,
+      volume: isFinite(v) ? v * 1000 : NaN,
+      turnover: NaN, trades: NaN,
+    };
+  }
+  if (isFinite(y)) {
+    // 非交易時段：z 沒值，y 就是最近一個交易日的收盤價；漲跌 MIS 沒給就不編（前端會略過漲跌段）
+    return {
+      ...base,
+      date: prevWeekday(row.d),
+      open: NaN, high: NaN, low: NaN,
+      close: y, change: NaN, changePct: NaN,
+      volume: NaN, turnover: NaN, trades: NaN,
+    };
+  }
+  return null;
+}
+async function fetchMisQuote(symbol) {
+  const url = 'https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=otc_' + symbol + '.tw&json=1&delay=0';
+  const res = await fetch(url, {
+    headers: { 'User-Agent': NEWS_UA, Referer: 'https://mis.twse.com.tw/stock/fibest.jsp?stock=' + symbol },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error('mis upstream ' + res.status);
+  const text = await res.text();
+  const start = text.indexOf('{');
+  if (start < 0) return null;
+  let d = null;
+  try { d = JSON.parse(text.slice(start)); } catch (e) { return null; }
+  const row = (d && Array.isArray(d.msgArray)) ? d.msgArray[0] : null;
+  return parseMisQuote(row);
 }
 async function fetchTwstock(symbol) {
   const cached = twCache.get(symbol);
@@ -317,9 +381,12 @@ async function fetchTwstock(symbol) {
     if (d) break; // 當月還沒開市（月初）才退到上個月；代號錯誤兩月都拿不到，最後丟錯
   }
   if (!d) {
-    // v2.12.63：證交所查不到就退櫃買中心（上櫃股）；兩邊都沒有才丟錯
+    // v2.12.63：證交所查不到就退櫃買中心（上櫃股）；v2.12.64：櫃買 OpenAPI 從 Workers 抓取逾時／被擋時再退證交所 MIS 即時報價（otc_ 代號）
     let otc = null;
     try { otc = await fetchTpexQuote(symbol); } catch (e) { otc = null; }
+    if (!otc || otc.symbol !== symbol) {
+      try { otc = await fetchMisQuote(symbol); } catch (e) { otc = null; }
+    }
     if (otc && otc.symbol === symbol) {
       twCache.set(symbol, { at: Date.now(), body: otc });
       return otc;
