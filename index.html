@@ -18678,13 +18678,14 @@
             if (!data || typeof data.close !== 'number' || !isFinite(data.close)) return '';
             var s = '[即時台股事實｜來源：' + (data.source || '臺灣證券交易所') + '，' + fmtTpeTime(data.fetchedAt) + ' 抓取] ' /* v2.12.63：上櫃股來源照資料標（櫃買中心／MIS 即時報價） */
                 + data.symbol + ' ' + (data.name || '') + ' ' + data.date + ' 收盤價 ' + fmtNum(data.close, 2) + ' 元';
-            /* v2.12.64：來源沒給的欄位就略過不編（MIS 非交易時段只有收盤價、沒有漲跌與量） */
+            /* v2.12.64：來源沒給的欄位就略過不編（MIS 非交易時段只有收盤價、沒有漲跌與量）；v2.12.65：null 要當沒給（isFinite(null) 會誤判成 0、編出漲跌 +0.00） */
+            function hasNum(v) { return typeof v === 'number' && isFinite(v); }
             var segs = [];
-            if (isFinite(data.change) && isFinite(data.changePct)) segs.push('漲跌 ' + (data.change >= 0 ? '+' : '') + fmtNum(data.change, 2) + ' 元（' + (data.changePct >= 0 ? '+' : '') + Number(data.changePct).toFixed(2) + '%）');
-            if (isFinite(data.open) && isFinite(data.high) && isFinite(data.low)) segs.push('開盤 ' + fmtNum(data.open, 2) + '／最高 ' + fmtNum(data.high, 2) + '／最低 ' + fmtNum(data.low, 2));
-            if (isFinite(data.volume)) segs.push('成交量 ' + fmtNum(data.volume / 1000, 0) + ' 張');
-            if (isFinite(data.turnover)) segs.push('成交金額 ' + fmtNum(data.turnover / 100000000, 1) + ' 億元');
-            if (isFinite(data.trades)) segs.push('成交筆數 ' + fmtNum(data.trades, 0) + ' 筆');
+            if (hasNum(data.change) && hasNum(data.changePct)) segs.push('漲跌 ' + (data.change >= 0 ? '+' : '') + fmtNum(data.change, 2) + ' 元（' + (data.changePct >= 0 ? '+' : '') + Number(data.changePct).toFixed(2) + '%）');
+            if (hasNum(data.open) && hasNum(data.high) && hasNum(data.low)) segs.push('開盤 ' + fmtNum(data.open, 2) + '／最高 ' + fmtNum(data.high, 2) + '／最低 ' + fmtNum(data.low, 2));
+            if (hasNum(data.volume)) segs.push('成交量 ' + fmtNum(data.volume / 1000, 0) + ' 張');
+            if (hasNum(data.turnover)) segs.push('成交金額 ' + fmtNum(data.turnover / 100000000, 1) + ' 億元');
+            if (hasNum(data.trades)) segs.push('成交筆數 ' + fmtNum(data.trades, 0) + ' 筆');
             if (segs.length) s += '，' + segs.join('，');
             s += '。';
             return s + '這是最近一個交易日的收盤價，請務必註明日期（' + data.date + '）；今天還沒收盤或今天休市時，不要說成今天的收盤價。沒有的事不要編。';
