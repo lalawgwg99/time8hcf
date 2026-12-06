@@ -18231,14 +18231,31 @@
             return '[本週工時事實] 本週（週一至今）累計 ' + fmtHM(total) + '（' + Math.round(total) + ' 分鐘），本週加班 ' + fmtHM(overtime) + '（超過每日目標 ' + fmtHM(target) + ' 的部分）。各日：' + parts.join('、') + '。';
         }
         /* v2.12.63：昨天／上週也給真數字（舊版問昨天給今天數字、問上週給本週數字，答錯日子） */
-        function yesterdayFacts() {
+        function pastDayFacts(offset, label, tag) {
             var now = new Date();
-            var y = new Date(now); y.setDate(now.getDate() - 1);
+            var y = new Date(now); y.setDate(now.getDate() + offset);
             var target = (typeof getTargetMinutes === 'function') ? getTargetMinutes() : 480;
             var m = Math.round(dayTotal(dayKeyOf(y)));
-            var s = '[昨日工時事實] 昨天（' + (y.getMonth() + 1) + '/' + y.getDate() + ' 週' + '日一二三四五六'[y.getDay()] + '）上了 ' + fmtHM(m) + '（' + m + ' 分鐘），目標 ' + fmtHM(target) + '，加班 ' + fmtHM(Math.max(0, m - target)) + '。';
-            if (m <= 0) s += '昨天沒有打卡紀錄。';
+            var s = '[' + tag + '工時事實] ' + label + '（' + (y.getMonth() + 1) + '/' + y.getDate() + ' 週' + '日一二三四五六'[y.getDay()] + '）上了 ' + fmtHM(m) + '（' + m + ' 分鐘），目標 ' + fmtHM(target) + '，加班 ' + fmtHM(Math.max(0, m - target)) + '。';
+            if (m <= 0) s += label + '沒有打卡紀錄。';
             return s + '請用這些數字回答，數字要準。';
+        }
+        function yesterdayFacts() { return pastDayFacts(-1, '昨天', '昨日'); }
+        /* v2.12.66：前天也給真數字（舊版問前天不帶事實、模型只能瞎答） */
+        function dayBeforeFacts() { return pastDayFacts(-2, '前天', '前天'); }
+        /* v2.12.66：上個月也給真數字（舊版問上個月給今天數字、答錯月份） */
+        function lastMonthFacts() {
+            var now = new Date();
+            var target = (typeof getTargetMinutes === 'function') ? getTargetMinutes() : 480;
+            var total = 0, overtime = 0, days = 0;
+            var lm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+            var lastDay = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
+            for (var d = 1; d <= lastDay; d++) {
+                var dt = new Date(lm.getFullYear(), lm.getMonth(), d);
+                var m = Math.round(dayTotal(dayKeyOf(dt)));
+                if (m > 0) { days++; total += m; overtime += Math.max(0, m - target); }
+            }
+            return '[上月工時事實] 上個月（' + (lm.getMonth() + 1) + ' 月）累計 ' + fmtHM(total) + '（' + Math.round(total) + ' 分鐘），出勤 ' + days + ' 天，加班 ' + fmtHM(overtime) + '（超過每日目標 ' + fmtHM(target) + ' 的部分）。請用這些數字回答，數字要準。';
         }
         function lastWeekFacts() {
             var now = new Date();
@@ -18290,21 +18307,25 @@
             if (kind === 'week') return weekFacts();
             if (kind === 'month') return monthFacts();
             if (kind === 'yesterday') return yesterdayFacts();
+            if (kind === 'daybefore') return dayBeforeFacts();
             if (kind === 'lastweek') return lastWeekFacts();
+            if (kind === 'lastmonth') return lastMonthFacts();
             return todayFacts();
         }
         /* v2.12.63：自由輸入也依問句選日子（舊版只有快捷按鈕帶 kind，自由問「昨天／上週／這個月」一律給今日事實） */
         function workFactsKind(text, kind) {
             var t = String(text || '');
+            if (/前天/.test(t)) return 'daybefore'; /* v2.12.66 */
             if (/昨天|昨日/.test(t)) return 'yesterday';
             if (/上週|上禮拜|上星期/.test(t)) return 'lastweek';
+            if (/上個月|上月/.test(t)) return 'lastmonth'; /* v2.12.66：上個月先於這個月判斷 */
             if (/這個月|本月|這月|一個月/.test(t)) return 'month';
             if (/這週|本週|這禮拜|本禮拜|這星期|本星期|一週|一周/.test(t)) return 'week';
             if (kind === 'week' || kind === 'month' || kind === 'today') return kind;
             return 'today';
         }
         function isWorkQuestion(text) {
-            return /達標|工時|加班|下班|幾點|上了|本週|這週|這個月|本月|打卡|休息|11\s*H|11H|幾小時|幾分|目標|上多久|還要多久|多久下班|昨天|昨日|上週|上禮拜|上星期/.test(text); /* v2.12.63：「還要上多久／昨天上了幾小時」也算工時題（舊版不帶事實、模型瞎答） */
+            return /達標|工時|加班|下班|幾點|上了|本週|這週|這個月|本月|打卡|休息|11\s*H|11H|幾小時|幾分|目標|上多久|還要多久|多久下班|昨天|昨日|上週|上禮拜|上星期|前天|上個月|上月/.test(text); /* v2.12.63：「還要上多久／昨天上了幾小時」也算工時題（舊版不帶事實、模型瞎答）；v2.12.66：前天／上個月也算 */
         }
 
         /* ---- 即時查詢意圖偵測＋事實格式化（v2.12：先抓事實再問模型，絕不編） ---- */
@@ -18358,9 +18379,11 @@
            家電句擋掉（舊版「冷氣會冷嗎」誤觸發天氣查詢、事實餵錯邊）；幾度要帶今天／明天／外面或指名城市才算天氣（冰箱幾度不觸發） */
         function detectWeather(text) {
             var t = String(text || '').replace(/臺/g, '台');
-            if (/天氣|下雨|氣溫|颱風|下雪|帶傘|雨大|紫外線/.test(t)) return true; /* v2.12.63：紫外線也算天氣（事實裡有紫外線最高值） */
+            if (/天氣|下雨|氣溫|颱風|下雪|雨大|大雨|雨勢|雨會|淋雨|紫外線|空氣品質|空氣好|空氣差|空污|霧霾|PM2\.5|pm2\.5/.test(t)) return true; /* v2.12.63：紫外線也算天氣；v2.12.66：大雨／雨會很大／淋雨／空氣品質也算（舊版「會下大雨嗎」不觸發） */
             if (/冷氣|冰箱|空調|冷凍|冷藏|暖氣/.test(t)) return false;
-            if (/會冷|會熱|冷不冷|熱不熱|冷嗎|熱嗎/.test(t)) return true;
+            if (/會冷|會熱|冷不冷|熱不熱|冷嗎|熱嗎|涼快|悶熱|濕冷/.test(t)) return true; /* v2.12.66：涼快／悶熱也算（家電句已先擋掉） */
+            /* v2.12.66：帶傘／帶雨傘也算天氣（舊版「要帶雨傘嗎」不觸發）；問價買傘是購物題不觸發 */
+            if ((/帶傘|帶雨傘|帶雨衣/.test(t) || (/雨傘|雨衣/.test(t) && /今天|明天|後天|出門|外面/.test(t))) && !/多少錢|價格|售價|特價|買/.test(t)) return true;
             /* v2.12.63：「明天要穿外套嗎」也算天氣（舊版查不到事實、模型只能瞎答）；帶今天／明天／出門或指名城市才算，買外套不誤觸發 */
             if (/穿外套|防曬/.test(t) && (/今天|明天|後天|外面|出門/.test(t) || cityNamedIn(t))) return true;
             if (/幾度/.test(t) && (/今天|明天|外面|室外/.test(t) || cityNamedIn(t))) return true;
@@ -18384,7 +18407,7 @@
             if (kind === 'fx') return { kind: 'fx', fx: extractFx(text) };
             if (kind === 'twstock') { var tws = extractTwstock(text); return tws ? { kind: 'twstock', symbol: tws.symbol } : null; }
             if (kind === 'twindex') return { kind: 'twindex' }; /* v2.12.60 */
-            if (/新聞|頭條|今天發生|最新消息|發生什麼事|有什麼大事|今天.*大事|最近.*大事|熱門話題|熱門新聞|新鮮事|新消息/.test(text)) return { kind: 'news', q: extractNewsQuery(text) }; /* v2.12.57：「今天有什麼大事」也算新聞（熱門單獨不算，店很熱門不誤觸發）；v2.12.60：「有什麼新鮮事／新消息」也算 */
+            if (/新聞|頭條|今天發生|最新消息|發生什麼事|有什麼大事|今天.*大事|最近.*大事|熱門話題|熱門新聞|新鮮事|新消息|有什麼消息|有什麼新消息|最近有什麼消息/.test(text)) return { kind: 'news', q: extractNewsQuery(text) }; /* v2.12.57：「今天有什麼大事」也算新聞（熱門單獨不算，店很熱門不誤觸發）；v2.12.60：「有什麼新鮮事／新消息」也算；v2.12.66：「今天有什麼消息嗎」也算（「包裹有消息了嗎」不算） */
             if (detectWeather(text)) return { kind: 'weather', city: extractCity(text) };
             var fxd = detectFx(text);
             if (fxd) return { kind: 'fx', fx: fxd };
@@ -18432,6 +18455,12 @@
             var labels = ['今日', '明日', '後天', '大後天'];
             for (var i = 2; i < days.length && i < 7; i++) {
                 s += dayLine(labels[i] || '預報', days[i]);
+            }
+            /* v2.12.66：空氣品質也給真資料（舊版問空氣品質事實裡沒有、模型只能瞎答）；AQI 分級照美國標準 */
+            if (data.air && typeof data.air.usAqi === 'number') {
+                var aqi = data.air.usAqi;
+                var band = aqi <= 50 ? '良好' : aqi <= 100 ? '普通' : aqi <= 150 ? '對敏感族群不健康' : aqi <= 200 ? '不健康' : aqi <= 300 ? '非常不健康' : '危害';
+                s += '空氣品質：PM2.5 ' + data.air.pm25 + ' μg/m³、PM10 ' + data.air.pm10 + ' μg/m³、美國 AQI ' + aqi + '（' + band + '）。';
             }
             return s + '請只根據這些事實回答，註明來源與時間；沒有的事不要編。';
         }
@@ -18632,7 +18661,24 @@
             { code: '5347', names: ['世界先進'] },
             { code: '3105', names: ['穩懋'] },
             { code: '6147', names: ['頎邦'] },
-            { code: '5483', names: ['中美晶'] }
+            { code: '5483', names: ['中美晶'] },
+            /* v2.12.66 補常見具名股票（代號已逐一用證交所 STOCK_DAY／MIS 核實名稱；信義只收全名信義房屋、台灣高鐵只收全名，避地名與交通誤觸發） */
+            { code: '2633', names: ['台灣高鐵'] },
+            { code: '9921', names: ['巨大機械', '巨大'] },
+            { code: '9904', names: ['寶成'] },
+            { code: '9910', names: ['豐泰'] },
+            { code: '9940', names: ['信義房屋'] },
+            { code: '9917', names: ['中保科'] },
+            { code: '9945', names: ['潤泰新'] },
+            { code: '9941', names: ['裕融'] },
+            { code: '9933', names: ['中鼎'] },
+            { code: '2606', names: ['裕民'] },
+            { code: '8210', names: ['勤誠'] },
+            { code: '6515', names: ['穎崴'] },
+            { code: '8069', names: ['元太'] },
+            { code: '6223', names: ['旺矽'] },
+            { code: '5274', names: ['信驊'] },
+            { code: '3529', names: ['力旺'] }
         ];
         function extractTwstock(text) {
             var t = String(text || '').replace(/臺/g, '台');
@@ -18662,6 +18708,7 @@
             var s = extractTwstock(text);
             if (!s) return null;
             if (s.named && s.symbol === '1216' && /發票/.test(text)) return null; /* v2.12.63：「統一發票多少錢」是發票不是股票（舊版誤觸發查 1216） */
+            if (s.named && s.symbol === '9921' && /巨大的|巨大化|巨大無比/.test(text)) return null; /* v2.12.66：「巨大的冰箱」是形容詞不是股票 */
             /* v2.12.44：具名股票放寬問法（多少錢／幾塊／如何，查得到事實、餵給模型不傷）；
                純數字代號收緊（拿掉「價格」，舊版「冰箱價格 25900」誤觸發台股查詢、查無代號就整句失敗） */
             if (s.named) {
@@ -18670,14 +18717,19 @@
             /* v2.12.60：代號緊貼「多少錢／幾塊／多少元／多少」也算問股價（舊版「0050多少錢」不觸發）；
                防誤觸發：代號形狀限 4 碼或 00 開頭（25900 這種價格數字不算），家電／價格句不走這條（「冰箱價格 25900 多少錢」不誤觸發） */
             var codeShaped = /^(00[0-9]{3,4}[A-Z]?|[0-9]{4}[A-Z]?)$/.test(s.symbol);
-            var adj = codeShaped && !/冰箱|冷氣|空調|電視|洗衣機|家電|價格|售價|特價/.test(text)
+            if (!codeShaped) return null; /* v2.12.66：25900 這種價格數字不是代號形狀，整條不觸發（舊版「冰箱 25900 現在多少」誤查台股） */
+            var adj = !/冰箱|冷氣|空調|電視|洗衣機|家電|價格|售價|特價/.test(text)
                 && new RegExp(s.symbol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*(多少錢|幾塊|多少元|多少)', 'i').test(text);
-            return (/收盤|股價|漲|跌|行情|台股|收多少|現在多少|今天多少|一股/.test(text) || adj) ? { kind: 'twstock', symbol: s.symbol } : null;
+            /* v2.12.66：「2330現在幾塊／2330賣幾塊」也算問股價（舊版不觸發）；家電／價格句不走這條 */
+            var loose = /現在幾|幾塊錢|幾塊|多少錢/.test(text) && !/冰箱|冷氣|空調|電視|洗衣機|家電|價格|售價|特價/.test(text);
+            return (/收盤|股價|漲|跌|行情|台股|收多少|現在多少|今天多少|一股/.test(text) || adj || loose) ? { kind: 'twstock', symbol: s.symbol } : null;
         }
         function formatTwstockFacts(data) {
             if (!data || typeof data.close !== 'number' || !isFinite(data.close)) return '';
+            /* v2.12.66：盤中 MIS 最新價標「目前最新價」（舊版盤中價被講成收盤價）；收盤後與上市收盤照舊 */
+            var priceLabel = data.intraday ? '目前最新價' : '收盤價';
             var s = '[即時台股事實｜來源：' + (data.source || '臺灣證券交易所') + '，' + fmtTpeTime(data.fetchedAt) + ' 抓取] ' /* v2.12.63：上櫃股來源照資料標（櫃買中心／MIS 即時報價） */
-                + data.symbol + ' ' + (data.name || '') + ' ' + data.date + ' 收盤價 ' + fmtNum(data.close, 2) + ' 元';
+                + data.symbol + ' ' + (data.name || '') + ' ' + data.date + ' ' + priceLabel + ' ' + fmtNum(data.close, 2) + ' 元';
             /* v2.12.64：來源沒給的欄位就略過不編（MIS 非交易時段只有收盤價、沒有漲跌與量）；v2.12.65：null 要當沒給（isFinite(null) 會誤判成 0、編出漲跌 +0.00） */
             function hasNum(v) { return typeof v === 'number' && isFinite(v); }
             var segs = [];
@@ -18688,6 +18740,7 @@
             if (hasNum(data.trades)) segs.push('成交筆數 ' + fmtNum(data.trades, 0) + ' 筆');
             if (segs.length) s += '，' + segs.join('，');
             s += '。';
+            if (data.intraday) return s + '這是盤中最新價，尚未收盤，請務必註明是盤中價格與日期（' + data.date + '），不要說成收盤價。沒有的事不要編。';
             return s + '這是最近一個交易日的收盤價，請務必註明日期（' + data.date + '）；今天還沒收盤或今天休市時，不要說成今天的收盤價。沒有的事不要編。';
         }
         /* ---- 台股大盤查詢（v2.12.60）：先抓證交所 MI_INDEX 事實再問模型，絕不編 ---- */
@@ -18862,7 +18915,7 @@
                 chars += t.length;
             }
             /* 工時題加帶核心畫像：最多 2 條規律事實（數據學到的固定作息） */
-            if (kind === 'today' || kind === 'week' || kind === 'month' || kind === 'yesterday' || kind === 'lastweek' || isWorkQuestion(text)) { /* v2.12.63：昨天／上週也算工時題 */
+            if (kind === 'today' || kind === 'week' || kind === 'month' || kind === 'yesterday' || kind === 'lastweek' || kind === 'daybefore' || kind === 'lastmonth' || isWorkQuestion(text)) { /* v2.12.63：昨天／上週也算工時題；v2.12.66：前天／上個月也算 */
                 var pfacts = patterns.facts || [];
                 for (i = 0; i < pfacts.length && picked.length < MEM_RETRIEVE_MAX; i++) {
                     var f = pfacts[i];
@@ -19109,12 +19162,17 @@
             }
             /* ---- 記帳彙總（v2.12.63）：「這個月花了多少」本機加總（舊版落回模型、沒有筆記資料只能瞎答） ---- */
             if (/花了多少|花多少|總共花|記帳總計|支出多少|花費多少/.test(text) && !/時間|工時|多久|心思|力氣/.test(text)) { /* 「花了多少時間」是工時題不劫走 */
-                var scope = '全部', fromTs = 0;
+                var scope = '全部', fromTs = 0, toTs = Infinity;
                 var nowN = new Date();
-                if (/這個月|本月|這月/.test(text)) { scope = '這個月'; fromTs = new Date(nowN.getFullYear(), nowN.getMonth(), 1).getTime(); }
+                /* v2.12.66：上個月／昨天／前天／上週也給正確範圍（舊版問上個月花多少給全部總和） */
+                if (/上個月|上月/.test(text)) { scope = '上個月'; fromTs = new Date(nowN.getFullYear(), nowN.getMonth() - 1, 1).getTime(); toTs = new Date(nowN.getFullYear(), nowN.getMonth(), 1).getTime(); }
+                else if (/這個月|本月|這月/.test(text)) { scope = '這個月'; fromTs = new Date(nowN.getFullYear(), nowN.getMonth(), 1).getTime(); }
+                else if (/前天/.test(text)) { scope = '前天'; fromTs = new Date(nowN.getFullYear(), nowN.getMonth(), nowN.getDate() - 2).getTime(); toTs = new Date(nowN.getFullYear(), nowN.getMonth(), nowN.getDate() - 1).getTime(); }
+                else if (/昨天|昨日/.test(text)) { scope = '昨天'; fromTs = new Date(nowN.getFullYear(), nowN.getMonth(), nowN.getDate() - 1).getTime(); toTs = new Date(nowN.getFullYear(), nowN.getMonth(), nowN.getDate()).getTime(); }
                 else if (/今天|今日/.test(text)) { scope = '今天'; fromTs = new Date(nowN.getFullYear(), nowN.getMonth(), nowN.getDate()).getTime(); }
+                else if (/上週|上禮拜|上星期/.test(text)) { scope = '上週'; var dowL = (nowN.getDay() + 6) % 7; fromTs = new Date(nowN.getFullYear(), nowN.getMonth(), nowN.getDate() - dowL - 7).getTime(); toTs = new Date(nowN.getFullYear(), nowN.getMonth(), nowN.getDate() - dowL).getTime(); }
                 else if (/這週|本週|這禮拜/.test(text)) { scope = '這週'; var dowN = (nowN.getDay() + 6) % 7; fromTs = new Date(nowN.getFullYear(), nowN.getMonth(), nowN.getDate() - dowN).getTime(); }
-                var scoped = loadNotes().filter(function (x) { return x.createdAt >= fromTs; });
+                var scoped = loadNotes().filter(function (x) { return x.createdAt >= fromTs && x.createdAt < toTs; });
                 if (!scoped.length) return scope + '還沒記任何事。打「記一筆：……」就能記一筆，例如「記一筆：午餐 120 元」。';
                 var sum = 0, counted = [], noAmt = 0;
                 scoped.forEach(function (x) {
@@ -19942,7 +20000,7 @@
             try {
                 var bw = JSON.parse(lsGet(BUBBLE_WEATHER_KEY) || 'null');
                 if (bw && bw.at && (Date.now() - bw.at) < 30 * 60 * 1000 && bw.data && typeof bw.data.temp === 'number') {
-                    return { temp: bw.data.temp, desc: bw.data.desc || '', icon: bw.data.icon || '☀️', pop: bw.data.pop || 0, city: bw.data.city || '', ydayTemp: (typeof bw.ydayTemp === 'number' ? bw.ydayTemp : ydayTemp) };
+                    return { temp: bw.data.temp, desc: bw.data.desc || '', icon: bw.data.icon || '☀️', pop: bw.data.pop || 0, city: bw.data.city || '', aqi: (typeof bw.data.aqi === 'number' ? bw.data.aqi : null), ydayTemp: (typeof bw.ydayTemp === 'number' ? bw.ydayTemp : ydayTemp) };
                 }
             } catch (e) {}
             return null;
@@ -19960,7 +20018,7 @@
             fetch('/api/realtime?kind=weather&city=' + encodeURIComponent(_autoCity)).then(function (r) { return r.json(); }).then(function (j) {
                 bubbleWeatherFetching = false;
                 if (!j || !j.current || typeof j.current.temp !== 'number') return;
-                var data = { temp: Math.round(j.current.temp), desc: j.current.desc || '', icon: '☀️', pop: (j.today && typeof j.today.rainChance === 'number' ? j.today.rainChance : 0), city: j.city || '' };
+                var data = { temp: Math.round(j.current.temp), desc: j.current.desc || '', icon: '☀️', pop: (j.today && typeof j.today.rainChance === 'number' ? j.today.rainChance : 0), city: j.city || '', aqi: (j.air && typeof j.air.usAqi === 'number' ? j.air.usAqi : null) }; /* v2.12.66：空氣品質也存進泡泡天氣，早安簡報空氣差時會提醒 */
                 if (/雨/.test(data.desc)) data.icon = '🌧️';
                 else if (/陰|雲/.test(data.desc)) data.icon = '☁️';
                 /* 記下昨天的氣溫，才能說「比昨天冷幾度」（v2.12.12）：換日才搬，同一天不動 */
@@ -20101,6 +20159,7 @@
             if (w) {
                 var raining = (w.pop >= 30 || /雨/.test(w.desc));
                 parts.push('今天 ' + w.temp + '°C' + (raining ? '有雨' : (w.desc ? w.desc : '')));
+                if (typeof w.aqi === 'number' && w.aqi > 100) parts.push('空氣不太好（AQI ' + w.aqi + '），出門戴口罩'); /* v2.12.66：空氣差的早上主動提醒 */
             }
             if (!d.records.length && d.mins <= 0) parts.push('還沒打卡，目標 ' + fmtHM(d.target));
             else if (d.mins >= d.target) parts.push('今天已達標 ' + fmtHM(d.mins));

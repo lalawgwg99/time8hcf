@@ -1,6 +1,9 @@
 // TIME 8 即時查詢：新聞（Google News RSS）＋天氣（Open-Meteo）＋匯率（ExchangeRate-API）＋台股收盤（證交所 STOCK_DAY＋櫃買 OpenAPI）＋台股大盤（證交所 MI_INDEX），免費、免 key。
 // v2.12.60：天氣預報拉到 4 天（問後天不再拿明天資料頂替）；新增 kind=twindex 大盤指數（舊版問大盤落回模型瞎答）。
 // v2.12.63：天氣拉到 7 天＋紫外線（問週末天氣有真資料）；台股上市查不到退櫃買中心（上櫃股也查得到收盤）；景點城市別名補齊。
+// v2.12.66：天氣加空氣品質（Open-Meteo Air Quality，PM2.5／PM10／美國 AQI，舊版問空氣品質查不到事實）；
+// 上櫃改 MIS 即時報價優先、櫃買 OpenAPI 備援（櫃買從 Workers 連兩跑燒滿 25 秒逾時才退 MIS，改優先後約 1 秒）；
+// MIS 盤中價標 intraday（舊版盤中最新價被講成收盤價）。
 // 只回伺服器端抓到的事實，絕不編造；上游掛了就回通用錯誤，不洩漏細節。
 // 天氣 in-memory 快取 10 分鐘；匯率快取 10 分鐘（牌價一天才變一次）；台股收盤快取 10 分鐘（收盤價一天只變一次）；新聞不快取（RSS 本身就是最新的）。
 
@@ -173,6 +176,17 @@ async function fetchWeather(city) {
   const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   if (!res.ok) throw new Error('weather upstream ' + res.status);
   const d = await res.json();
+  /* v2.12.66：空氣品質（Open-Meteo Air Quality，免費免 key）；抓不到就給 null，天氣本體不受影響 */
+  let air = null;
+  try {
+    const ar = await fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' + lat + '&longitude=' + lon
+      + '&current=pm2_5,pm10,us_aqi&timezone=Asia%2FTaipei', { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    if (ar.ok) {
+      const ad = await ar.json();
+      const ac = (ad && ad.current) || {};
+      if (typeof ac.us_aqi === 'number') air = { pm25: ac.pm2_5, pm10: ac.pm10, usAqi: ac.us_aqi, time: ac.time || '' };
+    }
+  } catch (e) { /* 空氣品質抓不到不影響天氣 */ }
   const cur = d.current || {};
   const daily = d.daily || {};
   const day = (i) => ({
@@ -197,6 +211,7 @@ async function fetchWeather(city) {
       code: cur.weather_code,
       desc: wmoDesc(cur.weather_code),
     },
+    air,
     today: day(0),
     tomorrow: day(1),
     days: [day(0), day(1), day(2), day(3), day(4), day(5), day(6)], // v2.12.60：含後天／大後天；v2.12.63：含 7 天（today/tomorrow 保留，舊客戶端不受影響）
@@ -308,8 +323,9 @@ async function fetchTpexQuote(symbol) {
   try { row = JSON.parse(m[0]); } catch (e) { return null; }
   return parseTpexQuote(row);
 }
-/* ---- 上櫃備援 2（v2.12.64）：證交所 MIS 即時報價（otc_ 代號）；櫃買 OpenAPI 抓不到時用這裡，免費免 key ---- */
-export function parseMisQuote(row) {
+/* ---- 上櫃即時報價（v2.12.64 備援、v2.12.66 改優先）：證交所 MIS 即時報價（otc_ 代號），免費免 key；
+   櫃買 OpenAPI 從 Workers 連兩跑燒滿 25 秒逾時（2026-12-06、12-07 實測），MIS 約 1 秒就回，改 MIS 優先、櫃買備援 ---- */
+export function parseMisQuote(row, nowMs) {
   if (!row || typeof row !== 'object' || !row.c) return null;
   const z = twNum(row.z), y = twNum(row.y);
   const fmtD = (s) => {
@@ -334,8 +350,13 @@ export function parseMisQuote(row) {
     // 交易日：z＝最新成交價（收盤後即收盤價），漲跌用 z－昨收 y 算；MIS 成交量 v 單位是張，換回股數讓前端統一除以 1000
     const change = isFinite(y) ? Math.round((z - y) * 100) / 100 : NaN;
     const v = twNum(row.v);
+    // v2.12.66：盤中（台北時間 13:30 前、交易日就是今天）z 只是最新成交價還不是收盤價，標 intraday 讓前端講「最新價」（舊版一律講收盤價）
+    const tpe = new Date((typeof nowMs === 'number' ? nowMs : Date.now()) + 8 * 60 * 60 * 1000);
+    const todayStr = String(tpe.getUTCFullYear()) + String(tpe.getUTCMonth() + 1).padStart(2, '0') + String(tpe.getUTCDate()).padStart(2, '0');
+    const intraday = String(row.d || '') === todayStr && (tpe.getUTCHours() * 60 + tpe.getUTCMinutes()) < 13 * 60 + 30;
     return {
       ...base,
+      intraday,
       date: fmtD(row.d),
       open: twNum(row.o), high: twNum(row.h), low: twNum(row.l),
       close: z, change,
@@ -348,6 +369,7 @@ export function parseMisQuote(row) {
     // 非交易時段：z 沒值，y 就是最近一個交易日的收盤價；漲跌 MIS 沒給就不編（前端會略過漲跌段）
     return {
       ...base,
+      intraday: false,
       date: prevWeekday(row.d),
       open: NaN, high: NaN, low: NaN,
       close: y, change: NaN, changePct: NaN,
@@ -381,11 +403,11 @@ async function fetchTwstock(symbol) {
     if (d) break; // 當月還沒開市（月初）才退到上個月；代號錯誤兩月都拿不到，最後丟錯
   }
   if (!d) {
-    // v2.12.63：證交所查不到就退櫃買中心（上櫃股）；v2.12.64：櫃買 OpenAPI 從 Workers 抓取逾時／被擋時再退證交所 MIS 即時報價（otc_ 代號）
+    // v2.12.63：證交所查不到就是上櫃股；v2.12.66：MIS 即時報價優先（約 1 秒）、櫃買 OpenAPI 備援（櫃買從 Workers 連兩跑燒滿 25 秒逾時，舊順序每次上櫃查詢都要等 25 秒）
     let otc = null;
-    try { otc = await fetchTpexQuote(symbol); } catch (e) { otc = null; }
+    try { otc = await fetchMisQuote(symbol); } catch (e) { otc = null; }
     if (!otc || otc.symbol !== symbol) {
-      try { otc = await fetchMisQuote(symbol); } catch (e) { otc = null; }
+      try { otc = await fetchTpexQuote(symbol); } catch (e) { otc = null; }
     }
     if (otc && otc.symbol === symbol) {
       twCache.set(symbol, { at: Date.now(), body: otc });
