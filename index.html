@@ -5409,10 +5409,10 @@
                                 </div>
                                 <div style="min-width:0;">
                                     <div class="partner-radio-title" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                                        <span id="partnerRadioStationTitle">東方韻律專注電台</span>
+                                        <span id="partnerRadioStationTitle">🎷 JBB Groove Mood · 爵士律動</span>
                                     </div>
                                     <div class="partner-radio-status" id="partnerRadioStatus" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                                        <span>隨機沉浸音樂陪伴中</span>
+                                        <span>Jazz × Boom Bap · 輕鬆律動陪工作</span>
                                     </div>
                                 </div>
                             </div>
@@ -5426,7 +5426,7 @@
                         <div style="position:relative; width:100%; padding-top:56.25%; background:#000; border-radius:14px; overflow:hidden; margin-bottom:12px; border:0.5px solid var(--separator);">
                             <iframe 
                                 id="partnerRadioIframe" 
-                                src="https://www.youtube-nocookie.com/embed/J5ASYakxMEk?list=RDJ5ASYakxMEk&start_radio=1&enablejsapi=1&autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1&controls=1" 
+                                src="https://www.youtube-nocookie.com/embed/videoseries?list=UU-dy_RFNcImM6yUjd-yC1Bw&enablejsapi=1&autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1&controls=1" 
                                 title="Focus Music Radio Player" 
                                 frameborder="0" 
                                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
@@ -5442,7 +5442,10 @@
 
                         <!-- Station Selection Capsules Track -->
                         <div class="partner-station-track" id="partnerStationTrack">
-                            <button type="button" class="station-chip active" onclick="switchPartnerStation('leaf_hits')" id="stationChip_leaf_hits">
+                            <button type="button" class="station-chip active" onclick="switchPartnerStation('jbb_groove')" id="stationChip_jbb_groove">
+                                <i class="fas fa-music" style="font-size:10px; opacity:0.8;"></i><span>JBB 爵士律動</span>
+                            </button>
+                            <button type="button" class="station-chip" onclick="switchPartnerStation('leaf_hits')" id="stationChip_leaf_hits">
                                 <i class="fas fa-moon" style="font-size:10px; opacity:0.8;"></i><span>箏曲夜行</span>
                             </button>
                             <button type="button" class="station-chip" onclick="switchPartnerStation('leaf_kkbox')" id="stationChip_leaf_kkbox">
@@ -6641,7 +6644,7 @@
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">🎵 音樂電台操作</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">可切換電台（箏曲夜行／月夜國樂／東方律動／弦樂嘻哈）、按隨機換一台、或「自訂」加入自己的電台網址。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">預設是 JBB Groove Mood 爵士律動（連續播該頻道最新混音），也可切換箏曲夜行／月夜國樂／東方律動／弦樂嘻哈、按隨機換一台、或「自訂」加入自己的電台網址。打卡音是爵士和弦音，與電台同調性。</div>
                     </div>
                     <div style="padding:12px 16px;">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">📰 即時新聞</div>
@@ -9055,6 +9058,12 @@
         // ===== 專注音樂電台 (支援隨機選台) =====
         // ==========================================
         const LEAF_STATIONS = {
+            jbb_groove: {
+                name: '🎷 JBB Groove Mood · 爵士律動',
+                desc: 'Jazz × Boom Bap · 輕鬆律動陪工作',
+                videoId: '',
+                listId: 'UU-dy_RFNcImM6yUjd-yC1Bw'
+            },
             leaf_hits: {
                 name: '🌙 TOKYO NOIR · 箏曲夜行',
                 desc: 'Japanese Rap & Koto Beats · Night Drive 專注律動',
@@ -9082,20 +9091,23 @@
         };
 
         const LEAF_STATION_KEYS = Object.keys(LEAF_STATIONS);
-        let _currentLeafKey = LEAF_STATION_KEYS[Math.floor(Math.random() * LEAF_STATION_KEYS.length)];
+        let _currentLeafKey = 'jbb_groove';
         let _isPartnerAudioMuted = true;
         let _customLeafStreamId = localStorage.getItem('t8_custom_leaf_stream') || '';
 
         function buildRadioEmbedUrl(videoId, listId, keepAudioState) {
             const muteParam = keepAudioState && !_isPartnerAudioMuted ? 0 : 1;
+            // v2.12.63 頻道上傳清單（UU 開頭）走 videoseries 連續播放該頻道影片；RD 混音清單維持 start_radio
+            if (!videoId && listId) {
+                return `https://www.youtube-nocookie.com/embed/videoseries?list=${listId}&enablejsapi=1&autoplay=1&mute=${muteParam}&playsinline=1&rel=0&modestbranding=1&controls=1`;
+            }
             const listQuery = listId ? `list=${listId}&start_radio=1&` : '';
             return `https://www.youtube-nocookie.com/embed/${videoId}?${listQuery}enablejsapi=1&autoplay=1&mute=${muteParam}&playsinline=1&rel=0&modestbranding=1&controls=1`;
         }
 
         function initPartnerRadioEngine() {
-            // 每次載入時隨機挑選一個電台頻道
-            const randomKey = LEAF_STATION_KEYS[Math.floor(Math.random() * LEAF_STATION_KEYS.length)];
-            switchPartnerStation(randomKey, true);
+            // v2.12.63 預設主電台：JBB Groove Mood（隨機換台仍可切到其他電台）
+            switchPartnerStation('jbb_groove', true);
         }
 
         function pickRandomPartnerStation() {
@@ -10633,9 +10645,10 @@
                 const ctx = getSharedAudioCtx();
                 if (!ctx) return;
                 const now = ctx.currentTime + 0.01;
+                // v2.12.63 爵士和弦打卡音（與 Groove Mood 同調性）：上班上行 Cmaj7、下班下行收尾
                 const notes = type === 'in'
-                    ? [ { f: 659.25, t: 0, g: 0.55, d: 0.24 }, { f: 880.00, t: 0.12, g: 0.50, d: 0.34 } ]
-                    : [ { f: 880.00, t: 0, g: 0.55, d: 0.24 }, { f: 659.25, t: 0.12, g: 0.50, d: 0.34 } ];
+                    ? [ { f: 523.25, t: 0, g: 0.42, d: 0.55 }, { f: 659.25, t: 0.06, g: 0.40, d: 0.55 }, { f: 783.99, t: 0.12, g: 0.36, d: 0.60 }, { f: 987.77, t: 0.18, g: 0.30, d: 0.70 } ]
+                    : [ { f: 987.77, t: 0, g: 0.36, d: 0.45 }, { f: 783.99, t: 0.07, g: 0.38, d: 0.50 }, { f: 659.25, t: 0.14, g: 0.40, d: 0.55 }, { f: 523.25, t: 0.21, g: 0.42, d: 0.75 } ];
                 notes.forEach(p => {
                     const osc = ctx.createOscillator();
                     const g = ctx.createGain();
@@ -17677,7 +17690,7 @@
                 }
                 if (titleEl) titleEl.textContent = '專注電台';
                 if (badgeEl) {
-                    badgeEl.textContent = '隨機韻律';
+                    badgeEl.textContent = '律動陪伴';
                     badgeEl.style.color = 'var(--purple)';
                     badgeEl.style.background = 'rgba(122,90,138,0.10)';
                 }
@@ -17685,9 +17698,7 @@
                     dotEl.style.background = '#34C759';
                     dotEl.style.boxShadow = '0 0 7px rgba(52,199,89,0.6)';
                 }
-                if (typeof pickRandomPartnerStation === 'function') {
-                    pickRandomPartnerStation();
-                }
+                // v2.12.63 進入音樂電台維持目前電台（預設 JBB），不再自動隨機換台；隨機改由「隨機」鈕手動觸發
             }
         }
         window.switchNewsMediaMode = switchNewsMediaMode;
