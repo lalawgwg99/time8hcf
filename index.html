@@ -9582,11 +9582,14 @@
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
                 if (!AudioCtx) return null;
 
-                if (!_sharedAudioCtx || _sharedAudioCtx.state === 'closed' || _sharedAudioCtx.state === 'interrupted' || _needsAudioRefresh) {
-                    _needsAudioRefresh = false;
+                // v2.12.64 iOS：切到 playback 音訊類別，讓網頁音效跟音樂 App 一樣不受靜音開關影響
+                try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { }
+                // v2.12.64 不再每次回前景就重建 AudioContext（重建會失去已解鎖狀態）；只在真的壞掉時重建
+                if (!_sharedAudioCtx || _sharedAudioCtx.state === 'closed' || _sharedAudioCtx.state === 'interrupted') {
                     try { if (_sharedAudioCtx) _sharedAudioCtx.close(); } catch (e) { }
                     _sharedAudioCtx = new AudioCtx();
                 }
+                _needsAudioRefresh = false;
 
                 if (_sharedAudioCtx.state === 'suspended') {
                     _sharedAudioCtx.resume();
@@ -10639,11 +10642,23 @@
         // API Key 現在從設定讀取，不再硬編碼
 
         // v2.12.59 打卡專屬音效：雙音確認聲（上班上行、下班下行），音量與長度拉到手機喇叭聽得清楚的水準
+        // v2.12.64 音訊若被系統暫停（suspended/interrupted），等 resume 成功再排音，避免排了卻不出聲
+        function runWhenAudioRunning(fn) {
+            try {
+                const ctx = getSharedAudioCtx();
+                if (!ctx) return;
+                if (ctx.state === 'running') { fn(ctx); return; }
+                let done = false;
+                const go = () => { if (!done) { done = true; try { fn(ctx); } catch (e) {} } };
+                try { const p = ctx.resume(); if (p && p.then) p.then(go).catch(go); } catch (e) { go(); }
+                setTimeout(go, 150);
+            } catch (e) {}
+        }
+
         function playPunchSound(type) {
             try {
                 wakeUpAllAudioContexts();
-                const ctx = getSharedAudioCtx();
-                if (!ctx) return;
+                runWhenAudioRunning((ctx) => {
                 const now = ctx.currentTime + 0.01;
                 // v2.12.63 爵士和弦打卡音（與 Groove Mood 同調性）：上班上行 Cmaj7、下班下行收尾
                 const notes = type === 'in'
@@ -10673,6 +10688,7 @@
                     g2.connect(ctx.destination);
                     o2.start(now + p.t);
                     o2.stop(now + p.t + p.d * 0.6 + 0.05);
+                });
                 });
             } catch (e) {}
         }
@@ -11210,6 +11226,8 @@
                 const ratio = maxX > 0 ? curX / maxX : 0;
                 if (ratio >= 0.85 && !_j5Fired) {
                     _j5Fired = true;
+                    // v2.12.64 在手勢當下先解鎖音訊，260ms 後的 punch 才能確實出聲（iOS 限制）
+                    try { wakeUpAllAudioContexts(); } catch (e) {}
                     knob.classList.add('snap');
                     setKnob(maxX);
                     knob.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
@@ -16212,12 +16230,8 @@
 
         function playZenSingingBowl() {
             try {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (!AudioCtx) return;
-                if (!window._muyuAudioCtx) window._muyuAudioCtx = new AudioCtx();
-                const ctx = window._muyuAudioCtx;
-                if (ctx.state === 'suspended') ctx.resume();
-
+                // v2.12.64 改走共享 AudioContext＋resume 後再排音（原獨立 ctx 在 iOS 易被靜音開關／suspended 擋下）
+                runWhenAudioRunning((ctx) => {
                 const now = ctx.currentTime;
 
                 // 1. Solfeggio 852Hz ancient singing bowl fundamental (空靈古磬清音)
@@ -16245,6 +16259,7 @@
                 gain2.connect(ctx.destination);
                 osc2.start(now);
                 osc2.stop(now + 1.25);
+                });
             } catch (e) {}
         }
 
@@ -16460,12 +16475,8 @@
 
         function playCrystalChime() {
             try {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (!AudioCtx) return;
-                if (!window._muyuAudioCtx) window._muyuAudioCtx = new AudioCtx();
-                const ctx = window._muyuAudioCtx;
-                if (ctx.state === 'suspended') ctx.resume();
-
+                // v2.12.64 改走共享 AudioContext＋resume 後再排音（原獨立 ctx 在 iOS 易被靜音開關／suspended 擋下）
+                runWhenAudioRunning((ctx) => {
                 const now = ctx.currentTime;
                 // High resonant crystal harmonic chord [E5, B5, G#6]
                 [659.25, 987.77, 1661.22].forEach((freq, i) => {
@@ -16483,6 +16494,7 @@
 
                     osc.start(now + i * 0.035);
                     osc.stop(now + i * 0.035 + 0.7);
+                });
                 });
             } catch (e) {}
         }
