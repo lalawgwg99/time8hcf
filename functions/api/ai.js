@@ -287,6 +287,23 @@ async function fetchCompletion(apiKey, p) {
   return upstream;
 }
 
+const CF_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+async function callWorkersAI(ai, payload) {
+  try {
+    const run = ai.run(CF_MODEL, {
+      messages: payload.messages,
+      max_tokens: payload.max_tokens,
+      temperature: payload.temperature,
+    });
+    const out = await Promise.race([run, sleep(25000).then(() => { throw new Error('cf timeout'); })]);
+    const text = (typeof out?.response === 'string' ? out.response : out?.choices?.[0]?.message?.content || '').trim();
+    if (text) return { reply: trimToSentence(text) };
+    return { error: 'cf empty', detail: CF_MODEL + ' empty ' + JSON.stringify(out).slice(0, 160) };
+  } catch (e) {
+    return { error: 'cf failed', detail: CF_MODEL + ' ' + String(e && e.message || e).slice(0, 160) };
+  }
+}
+
 async function callUpstream(apiKey, payload) {
   let lastErr = { error: 'AI 暫時沒回應，請稍後再試', status: 502 };
   for (const model of MODELS) {
@@ -365,11 +382,18 @@ export async function onRequestPost(context) {
   const totalChars = clean.reduce((n, m) => n + m.content.length, 0);
   if (!clean.length || totalChars > MAX_CHARS) return json({ error: '訊息太長或為空' }, 400);
 
-  const result = await callUpstream(apiKey, {
+  const payload = {
     messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...clean],
     max_tokens: MAX_TOKENS,
     temperature: TEMPERATURE,
-  });
+  };
+  let result = null;
+  if (env.AI) {
+    result = await callWorkersAI(env.AI, payload);
+    if (result.reply) return json({ reply: toTraditional(result.reply) });
+  }
+  if (!apiKey) return json({ error: 'AI 暫時沒回應，請稍後再試', detail: (result && result.detail) || 'no upstream' }, 502);
+  result = await callUpstream(apiKey, payload);
   if (result.reply) return json({ reply: toTraditional(result.reply) });
   return json({ error: result.error, detail: result.detail || '' }, result.status);
 }

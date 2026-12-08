@@ -14277,10 +14277,73 @@
             const u = 1 - t;
             return 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t;
         }
+        /* v5：rAF 逐幀驅動（不用 WAAPI，避開 iOS WAAPI 中間幀問題）＋ HTMLAudio 碰撞聲備援 */
+        function dvEaseSeg(p, keys) {
+            for (let s = 0; s < keys.length - 1; s++) {
+                const a = keys[s], b = keys[s + 1];
+                if (p <= b.off || s === keys.length - 2) {
+                    const local = b.off === a.off ? 1 : Math.min(1, Math.max(0, (p - a.off) / (b.off - a.off)));
+                    return a.v + (b.v - a.v) * dvBezierY(local);
+                }
+            }
+            return keys[keys.length - 1].v;
+        }
+        let _dvClinkUrl = null;
+        function dvMakeClinkUrl() {
+            if (_dvClinkUrl) return Promise.resolve(_dvClinkUrl);
+            try {
+                const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+                if (!OC) return Promise.resolve(null);
+                const sr = 44100, len = Math.floor(sr * 0.4);
+                const oc = new OC(1, len, sr);
+                const strike = (tt, vol) => {
+                    [[2550, 0.30], [3750, 0.16], [5400, 0.08]].forEach(([f, peak]) => {
+                        const o = oc.createOscillator(), g = oc.createGain();
+                        o.type = "triangle"; o.frequency.value = f;
+                        g.gain.setValueAtTime(0.0001, tt);
+                        g.gain.exponentialRampToValueAtTime(peak * vol, tt + 0.010);
+                        g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.28);
+                        o.connect(g); g.connect(oc.destination); o.start(tt); o.stop(tt + 0.30);
+                    });
+                    const th = oc.createOscillator(), tg = oc.createGain();
+                    th.type = "sine"; th.frequency.setValueAtTime(220, tt); th.frequency.exponentialRampToValueAtTime(125, tt + 0.09);
+                    tg.gain.setValueAtTime(0.0001, tt); tg.gain.exponentialRampToValueAtTime(0.14 * vol, tt + 0.012); tg.gain.exponentialRampToValueAtTime(0.0001, tt + 0.12);
+                    th.connect(tg); tg.connect(oc.destination); th.start(tt); th.stop(tt + 0.13);
+                };
+                strike(0.01, 1); strike(0.06, 0.45);
+                return oc.startRendering().then(buf => {
+                    const ch = buf.getChannelData(0);
+                    const wav = new ArrayBuffer(44 + ch.length * 2);
+                    const dv = new DataView(wav);
+                    const wstr = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+                    wstr(0, 'RIFF'); dv.setUint32(4, 36 + ch.length * 2, true); wstr(8, 'WAVEfmt ');
+                    dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+                    dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+                    wstr(36, 'data'); dv.setUint32(40, ch.length * 2, true);
+                    for (let i = 0; i < ch.length; i++) { const v = Math.max(-1, Math.min(1, ch[i])); dv.setInt16(44 + i * 2, v * 32767, true); }
+                    _dvClinkUrl = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
+                    return _dvClinkUrl;
+                }).catch(() => null);
+            } catch (e) { return Promise.resolve(null); }
+        }
+        function dvPlayClink(grand) {
+            dvMakeClinkUrl().then(url => {
+                if (url) {
+                    try {
+                        const a = new Audio(url);
+                        a.playbackRate = 0.94 + Math.random() * 0.12;
+                        a.volume = grand ? 1 : 0.9;
+                        const p = a.play(); if (p && p.catch) p.catch(() => dvClinkAt(0, grand));
+                        return;
+                    } catch (e) {}
+                }
+                dvClinkAt(0, grand);
+            });
+        }
         function dvAnimateCoins2(faces, grand, done) {
             const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const wraps = document.querySelectorAll('#dvCoins .dv-coin-wrap');
-            const clinkTimes = [];
+            dvMakeClinkUrl();
             let finished = 0;
             faces.forEach((face, ci) => {
                 const wrap = wraps[ci]; if (!wrap) { if (++finished === 3) done(); return; }
@@ -14289,6 +14352,7 @@
                 const front = wrap.querySelector('.dv-face-front');
                 const back = wrap.querySelector('.dv-face-back');
                 const shadow = wrap.querySelector('.dv-shadow');
+                const shine = wrap.querySelector('.dv-shine');
                 const finalRot = (face === 2 ? 180 : 0);
                 const setFaceVis = (ang) => {
                     const frontUp = Math.cos(ang * Math.PI / 180) > 0;
@@ -14301,67 +14365,44 @@
                 const delta = ((finalRot - base) % 360 + 360) % 360;
                 const target = base + spins + delta;
                 coin.dataset.rot = target % 360;
-                const jx = (Math.random() * 16 - 8).toFixed(1), jz = (Math.random() * 24 - 12).toFixed(1);
+                const jx = Math.random() * 16 - 8, jz = Math.random() * 24 - 12;
                 const fastMode = _dv && _dv.fast;
                 const height = fastMode ? 70 : (grand ? 156 : 132);
                 const dur = fastMode ? 420 : (grand ? 1250 : 1100), delay = ci * (fastMode ? 45 : 120);
                 const mid = base + (target - base) * 0.38;
-                const spinKeys = [
-                    { ang: base, off: 0 },
-                    { ang: mid, off: 0.34 },
-                    { ang: target, off: 0.64 },
-                    { ang: target, off: 1 }
-                ];
-                const spinAnim = coin.animate(spinKeys.map(k => ({ transform: 'rotateX(' + k.ang + 'deg)', offset: k.off })), { duration: dur, delay: delay, easing: 'cubic-bezier(.25,.7,.35,1)', fill: 'forwards' });
-                move.animate([
-                    { transform: 'translate(0,20px) scale(.86) rotateZ(0deg)' },
-                    { transform: 'translate(' + jx + 'px,-' + height + 'px) scale(1.02) rotateZ(' + jz + 'deg)', offset: 0.34 },
-                    { transform: 'translate(' + jx + 'px,0) scale(1.05,.93) rotateZ(' + jz + 'deg)', offset: 0.64 },
-                    { transform: 'translate(' + jx + 'px,-18px) scale(1,1) rotateZ(' + (jz * 0.6) + 'deg)', offset: 0.76 },
-                    { transform: 'translate(' + jx + 'px,0) scale(1.02,.97) rotateZ(' + (jz * 0.35) + 'deg)', offset: 0.85 },
-                    { transform: 'translate(' + jx + 'px,-6px) rotateZ(' + (jz * 0.15) + 'deg)', offset: 0.92 },
-                    { transform: 'translate(' + jx + 'px,0) rotateZ(' + (jz * 0.05) + 'deg)' }
-                ], { duration: dur, delay: delay, easing: 'cubic-bezier(.25,.7,.35,1)', fill: 'forwards' });
-                shadow.animate([
-                    { transform: 'scale(.8)', opacity: 0.4 },
-                    { transform: 'scale(.34)', opacity: 0.12, offset: 0.34 },
-                    { transform: 'scale(1.08)', opacity: 0.62, offset: 0.64 },
-                    { transform: 'scale(.84)', opacity: 0.44, offset: 0.76 },
-                    { transform: 'scale(1)', opacity: 0.55 }
-                ], { duration: dur, delay: delay, easing: 'cubic-bezier(.25,.7,.35,1)', fill: 'forwards' });
-                const shine = wrap.querySelector('.dv-shine');
-                if (shine) shine.animate([
-                    { transform: 'translateX(-140%) rotate(18deg)', opacity: 0 },
-                    { transform: 'translateX(-140%) rotate(18deg)', opacity: 0, offset: 0.62 },
-                    { transform: 'translateX(40%) rotate(18deg)', opacity: 0.9, offset: 0.78 },
-                    { transform: 'translateX(160%) rotate(18deg)', opacity: 0 }
-                ], { duration: dur, delay: delay, easing: 'ease-out', fill: 'forwards' });
-                const angleAt = (p) => {
-                    for (let s = 0; s < spinKeys.length - 1; s++) {
-                        const a = spinKeys[s], b = spinKeys[s + 1];
-                        if (p <= b.off || s === spinKeys.length - 2) {
-                            const local = b.off === a.off ? 1 : Math.min(1, Math.max(0, (p - a.off) / (b.off - a.off)));
-                            return a.ang + (b.ang - a.ang) * dvBezierY(local);
-                        }
-                    }
-                    return target;
-                };
+                const spinKeys = [{ v: base, off: 0 }, { v: mid, off: 0.34 }, { v: target, off: 0.64 }, { v: target, off: 1 }];
+                const yKeys = [{ v: 20, off: 0 }, { v: -height, off: 0.34 }, { v: 0, off: 0.64 }, { v: -18, off: 0.76 }, { v: 0, off: 0.85 }, { v: -6, off: 0.92 }, { v: 0, off: 1 }];
+                const sxKeys = [{ v: 0.86, off: 0 }, { v: 1.02, off: 0.34 }, { v: 1.05, off: 0.64 }, { v: 1, off: 0.76 }, { v: 1.02, off: 0.85 }, { v: 1, off: 1 }];
+                const syKeys = [{ v: 0.86, off: 0 }, { v: 1.02, off: 0.34 }, { v: 0.93, off: 0.64 }, { v: 1, off: 0.76 }, { v: 0.97, off: 0.85 }, { v: 1, off: 1 }];
+                const zKeys = [{ v: 0, off: 0 }, { v: jz, off: 0.34 }, { v: jz, off: 0.64 }, { v: jz * 0.6, off: 0.76 }, { v: jz * 0.35, off: 0.85 }, { v: jz * 0.15, off: 0.92 }, { v: jz * 0.05, off: 1 }];
+                const shKeys = [{ v: 0.8, off: 0 }, { v: 0.34, off: 0.34 }, { v: 1.08, off: 0.64 }, { v: 0.84, off: 0.76 }, { v: 1, off: 1 }];
+                const soKeys = [{ v: 0.4, off: 0 }, { v: 0.12, off: 0.34 }, { v: 0.62, off: 0.64 }, { v: 0.44, off: 0.76 }, { v: 0.55, off: 1 }];
                 const tStart = performance.now() + delay;
-                const visLoop = () => {
+                let clinked = false;
+                const frame = () => {
                     const now = performance.now();
-                    if (now < tStart) { setFaceVis(base); requestAnimationFrame(visLoop); return; }
+                    if (now < tStart) { requestAnimationFrame(frame); return; }
                     const p = Math.min(1, (now - tStart) / dur);
-                    setFaceVis(angleAt(p));
-                    if (p < 1) requestAnimationFrame(visLoop); else setFaceVis(finalRot);
+                    const ang = dvEaseSeg(p, spinKeys);
+                    coin.style.transform = 'rotateX(' + ang.toFixed(1) + 'deg)';
+                    setFaceVis(ang);
+                    move.style.transform = 'translate(' + jx.toFixed(1) + 'px,' + dvEaseSeg(p, yKeys).toFixed(1) + 'px) scale(' + dvEaseSeg(p, sxKeys).toFixed(3) + ',' + dvEaseSeg(p, syKeys).toFixed(3) + ') rotateZ(' + dvEaseSeg(p, zKeys).toFixed(1) + 'deg)';
+                    if (shadow) { shadow.style.transform = 'scale(' + dvEaseSeg(p, shKeys).toFixed(3) + ')'; shadow.style.opacity = dvEaseSeg(p, soKeys).toFixed(3); }
+                    if (shine) {
+                        if (p > 0.62 && p < 0.95) { const sp = (p - 0.62) / 0.33; shine.style.transform = 'translateX(' + (-140 + sp * 300).toFixed(0) + '%) rotate(18deg)'; shine.style.opacity = (Math.sin(sp * Math.PI) * 0.9).toFixed(3); }
+                        else shine.style.opacity = '0';
+                    }
+                    if (!clinked && p >= 0.64) { clinked = true; dvPlayClink(grand); if ('vibrate' in navigator) navigator.vibrate(grand ? [16, 30, 16] : 12); }
+                    if (p < 1) requestAnimationFrame(frame);
+                    else {
+                        coin.style.transform = 'rotateX(' + target + 'deg)';
+                        setFaceVis(finalRot);
+                        move.style.transform = 'translate(' + jx.toFixed(1) + 'px,0) rotateZ(' + (jz * 0.05).toFixed(1) + 'deg)';
+                        if (++finished === 3) done();
+                    }
                 };
-                requestAnimationFrame(visLoop);
-                clinkTimes.push(delay + dur * 0.64);
-                setTimeout(() => { if ('vibrate' in navigator) navigator.vibrate(grand ? [16, 30, 16] : 12); }, delay + dur * 0.64);
-                setTimeout(() => { if (++finished === 3) done(); }, delay + dur + 40);
+                requestAnimationFrame(frame);
             });
-            if (clinkTimes.length && typeof runWhenAudioRunning === 'function') {
-                runWhenAudioRunning((ctx) => { const tt = ctx.currentTime; clinkTimes.forEach(ms => dvClinkAt(tt + ms / 1000, grand)); });
-            }
         }
         function dvBuildStage() {
             const coins = document.getElementById('dvCoins');
@@ -14473,7 +14514,7 @@
                 _dv.yaos = stored.yaos; _dv.done = true;
                 stored.yaos.forEach((y, i) => dvDrawLine(i, y));
                 const found = dvFindGua(_dv.yaos);
-                if (found) dvRenderResult(found);
+                if (found) { dvRenderResult(found); if (stored.aiText) document.getElementById('dvAiText').textContent = stored.aiText; }
             } else {
                 document.getElementById('dvResult').classList.add('hidden');
                 document.getElementById('dvCoins').style.display = '';
@@ -14504,7 +14545,10 @@
                 .then(d => (d && typeof d.reply === 'string' && d.reply.trim()) ? d.reply.trim() : '');
             askOnce()
                 .then(txt => txt || new Promise(res => setTimeout(() => askOnce().then(res).catch(() => res('')), 2500)))
-                .then(txt => { out.textContent = txt || '大神想了半天沒想出話，照上面的今日提醒走就好。'; })
+                .then(txt => {
+                    out.textContent = txt || '大神想了半天沒想出話，照上面的今日提醒走就好。';
+                    if (txt) { try { const k = 'dailyHexagram_' + getTodayKey(); const s = JSON.parse(localStorage.getItem(k) || 'null'); if (s) { s.aiText = txt; localStorage.setItem(k, JSON.stringify(s)); } } catch (e) {} }
+                })
                 .catch(() => { out.textContent = '大神現在忙線，稍後再試。先照上面的今日提醒走。'; })
                 .finally(() => { btn.disabled = false; btn.textContent = '請大神解卦'; });
         }
