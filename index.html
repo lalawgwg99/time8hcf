@@ -1061,10 +1061,10 @@
 
 
         /* v2.12.72 每日一卦（錢幣卜卦，取代靈籤） */
-        .dv-coins { display: flex; gap: 22px; justify-content: center; padding: 26px 0 6px; perspective: 700px; }
+        .dv-coins { display: flex; gap: 22px; justify-content: center; padding: 46px 0 6px; perspective: 560px; }
         .dv-coin-wrap { position: relative; width: 66px; height: 86px; }
-        .dv-coin { width: 66px; height: 66px; position: relative; transform-style: preserve-3d; will-change: transform; }
-        .dv-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; filter: drop-shadow(0 3px 5px rgba(120,84,10,.30)); }
+        .dv-coin { width: 66px; height: 66px; position: relative; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; will-change: transform; }
+        .dv-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
         .dv-face svg { display: block; }
         .dv-shine { position: absolute; top: 0; left: 0; width: 30px; height: 66px; border-radius: 50%; pointer-events: none; opacity: 0; background: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.85) 50%, rgba(255,255,255,0) 100%); will-change: transform, opacity; }
         .dv-hex.glow .dv-bar { box-shadow: 0 0 14px rgba(199,154,46,.60); }
@@ -14233,75 +14233,86 @@
                 + '<text x="33" y="56" text-anchor="middle" font-size="9" font-weight="700" fill="rgba(107,78,18,.75)">TIME 8</text>'
                 + '</svg>';
         }
-        function dvClink2(delay, grand) {
+        function dvClinkAt(when, grand) {
             try {
-                const go = () => {
-                    const ctx = getSharedAudioCtx(); if (!ctx) return;
-                    const t = ctx.currentTime + (delay || 0);
-                    const partials = [[2450 + Math.random() * 500, 0.20], [3650 + Math.random() * 600, 0.10], [5200 + Math.random() * 700, 0.05]];
-                    partials.forEach(([f, peak]) => {
+                const ctx = getSharedAudioCtx(); if (!ctx) return;
+                if (ctx.state !== 'running') { try { ctx.resume(); } catch (e) {} }
+                const t = Math.max(when, ctx.currentTime + 0.01);
+                const strike = (tt, vol) => {
+                    [[2500 + Math.random() * 500, 0.26], [3700 + Math.random() * 600, 0.14], [5300 + Math.random() * 700, 0.07]].forEach(([f, peak]) => {
                         const o = ctx.createOscillator(), g = ctx.createGain();
                         o.type = "triangle"; o.frequency.value = f;
-                        g.gain.setValueAtTime(0.0001, t);
-                        g.gain.exponentialRampToValueAtTime(peak, t + 0.010);
-                        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
-                        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.28);
+                        g.gain.setValueAtTime(0.0001, tt);
+                        g.gain.exponentialRampToValueAtTime(peak * vol, tt + 0.010);
+                        g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.28);
+                        o.connect(g); g.connect(ctx.destination); o.start(tt); o.stop(tt + 0.30);
                     });
                     const th = ctx.createOscillator(), tg = ctx.createGain();
-                    th.type = "sine"; th.frequency.setValueAtTime(210, t); th.frequency.exponentialRampToValueAtTime(120, t + 0.09);
-                    tg.gain.setValueAtTime(0.0001, t); tg.gain.exponentialRampToValueAtTime(grand ? 0.16 : 0.10, t + 0.012); tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
-                    th.connect(tg); tg.connect(ctx.destination); th.start(t); th.stop(t + 0.12);
-                    const nb = ctx.createBuffer(1, ctx.sampleRate * 0.03, ctx.sampleRate);
+                    th.type = "sine"; th.frequency.setValueAtTime(220, tt); th.frequency.exponentialRampToValueAtTime(125, tt + 0.09);
+                    tg.gain.setValueAtTime(0.0001, tt); tg.gain.exponentialRampToValueAtTime((grand ? 0.18 : 0.12) * vol, tt + 0.012); tg.gain.exponentialRampToValueAtTime(0.0001, tt + 0.12);
+                    th.connect(tg); tg.connect(ctx.destination); th.start(tt); th.stop(tt + 0.13);
+                    const nb = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.03), ctx.sampleRate);
                     const nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * (1 - i / nd.length);
                     const ns = ctx.createBufferSource(); ns.buffer = nb;
                     const nf = ctx.createBiquadFilter(); nf.type = "highpass"; nf.frequency.value = 4200;
-                    const ng = ctx.createGain(); ng.gain.setValueAtTime(0.05, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
-                    ns.connect(nf); nf.connect(ng); ng.connect(ctx.destination); ns.start(t);
+                    const ng = ctx.createGain(); ng.gain.setValueAtTime(0.06 * vol, tt); ng.gain.exponentialRampToValueAtTime(0.0001, tt + 0.03);
+                    ns.connect(nf); nf.connect(ng); ng.connect(ctx.destination); ns.start(tt);
                 };
-                if (typeof runWhenAudioRunning === 'function') runWhenAudioRunning(go); else go();
+                strike(t, 1);
+                strike(t + 0.05, 0.45);
             } catch (e) {}
         }
         function dvAnimateCoins2(faces, grand, done) {
             const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const wraps = document.querySelectorAll('#dvCoins .dv-coin-wrap');
+            const clinkTimes = [];
             let finished = 0;
             faces.forEach((face, ci) => {
                 const wrap = wraps[ci]; if (!wrap) { if (++finished === 3) done(); return; }
                 const coin = wrap.querySelector('.dv-coin'); const shadow = wrap.querySelector('.dv-shadow');
                 const finalRot = (face === 2 ? 180 : 0);
-                if (reduced) { coin.style.transform = 'rotateX(' + finalRot + 'deg)'; if (++finished === 3) done(); return; }
-                const spinX = 720 + 360 * Math.floor(Math.random() * 2) + finalRot;
-                const spinY = (Math.random() * 140 - 70).toFixed(0);
-                const jx = (Math.random() * 14 - 7).toFixed(1), jz = (Math.random() * 20 - 10).toFixed(1);
-                const height = grand ? 118 : 92;
+                const base = parseFloat(coin.dataset.rot || '0') || 0;
+                if (reduced) { coin.style.transform = 'rotateX(' + finalRot + 'deg)'; coin.dataset.rot = finalRot; if (++finished === 3) done(); return; }
+                const spins = 720 + 360 * Math.floor(Math.random() * 2);
+                const delta = ((finalRot - base) % 360 + 360) % 360;
+                const target = base + spins + delta;
+                coin.dataset.rot = target % 360;
+                const spinY = (Math.random() * 160 - 80).toFixed(0);
+                const jx = (Math.random() * 16 - 8).toFixed(1), jz = (Math.random() * 24 - 12).toFixed(1);
                 const fastMode = _dv && _dv.fast;
-                const dur = fastMode ? 380 : (grand ? 1180 : 1020), delay = ci * (fastMode ? 40 : 110);
+                const height = fastMode ? 70 : (grand ? 156 : 132);
+                const dur = fastMode ? 420 : (grand ? 1250 : 1100), delay = ci * (fastMode ? 45 : 120);
+                const mid = base + (target - base) * 0.38;
                 coin.animate([
-                    { transform: 'translate(0,0) rotateX(0deg) rotateY(0deg) rotateZ(0deg)' },
-                    { transform: 'translate(' + jx + 'px,-' + height + 'px) rotateX(' + (spinX * 0.40) + 'deg) rotateY(' + spinY + 'deg) rotateZ(' + jz + 'deg)', offset: 0.36 },
-                    { transform: 'translate(' + jx + 'px,0) rotateX(' + spinX + 'deg) rotateY(0deg) rotateZ(' + jz + 'deg)', offset: 0.68 },
-                    { transform: 'translate(' + jx + 'px,-15px) rotateX(' + spinX + 'deg) rotateZ(' + (jz * 0.6) + 'deg)', offset: 0.79 },
-                    { transform: 'translate(' + jx + 'px,0) rotateX(' + spinX + 'deg) rotateZ(' + (jz * 0.35) + 'deg)', offset: 0.87 },
-                    { transform: 'translate(' + jx + 'px,-5px) rotateX(' + spinX + 'deg) rotateZ(' + (jz * 0.15) + 'deg)', offset: 0.93 },
-                    { transform: 'translate(' + jx + 'px,0) rotateX(' + spinX + 'deg) rotateZ(' + (jz * 0.05) + 'deg)' }
+                    { transform: 'translate(0,20px) scale(.86) rotateX(' + base + 'deg) rotateY(0deg) rotateZ(0deg)', opacity: 0.75 },
+                    { transform: 'translate(' + jx + 'px,-' + height + 'px) scale(1.02) rotateX(' + mid + 'deg) rotateY(' + spinY + 'deg) rotateZ(' + jz + 'deg)', opacity: 1, offset: 0.34 },
+                    { transform: 'translate(' + jx + 'px,0) scale(1.05,.93) rotateX(' + target + 'deg) rotateY(0deg) rotateZ(' + jz + 'deg)', offset: 0.64 },
+                    { transform: 'translate(' + jx + 'px,-18px) scale(1,1) rotateX(' + target + 'deg) rotateZ(' + (jz * 0.6) + 'deg)', offset: 0.76 },
+                    { transform: 'translate(' + jx + 'px,0) scale(1.02,.97) rotateX(' + target + 'deg) rotateZ(' + (jz * 0.35) + 'deg)', offset: 0.85 },
+                    { transform: 'translate(' + jx + 'px,-6px) rotateX(' + target + 'deg) rotateZ(' + (jz * 0.15) + 'deg)', offset: 0.92 },
+                    { transform: 'translate(' + jx + 'px,0) rotateX(' + target + 'deg) rotateZ(' + (jz * 0.05) + 'deg)' }
                 ], { duration: dur, delay: delay, easing: 'cubic-bezier(.25,.7,.35,1)', fill: 'forwards' });
                 shadow.animate([
-                    { transform: 'scale(1)', opacity: 0.55 },
-                    { transform: 'scale(.38)', opacity: 0.14, offset: 0.36 },
-                    { transform: 'scale(1.05)', opacity: 0.6, offset: 0.68 },
-                    { transform: 'scale(.82)', opacity: 0.42, offset: 0.79 },
+                    { transform: 'scale(.8)', opacity: 0.4 },
+                    { transform: 'scale(.34)', opacity: 0.12, offset: 0.34 },
+                    { transform: 'scale(1.08)', opacity: 0.62, offset: 0.64 },
+                    { transform: 'scale(.84)', opacity: 0.44, offset: 0.76 },
                     { transform: 'scale(1)', opacity: 0.55 }
                 ], { duration: dur, delay: delay, easing: 'cubic-bezier(.25,.7,.35,1)', fill: 'forwards' });
                 const shine = wrap.querySelector('.dv-shine');
                 if (shine) shine.animate([
                     { transform: 'translateX(-140%) rotate(18deg)', opacity: 0 },
-                    { transform: 'translateX(-140%) rotate(18deg)', opacity: 0, offset: 0.66 },
-                    { transform: 'translateX(40%) rotate(18deg)', opacity: 0.85, offset: 0.80 },
+                    { transform: 'translateX(-140%) rotate(18deg)', opacity: 0, offset: 0.62 },
+                    { transform: 'translateX(40%) rotate(18deg)', opacity: 0.9, offset: 0.78 },
                     { transform: 'translateX(160%) rotate(18deg)', opacity: 0 }
                 ], { duration: dur, delay: delay, easing: 'ease-out', fill: 'forwards' });
-                setTimeout(() => { dvClink2(0, grand); if ('vibrate' in navigator) navigator.vibrate(grand ? [16, 30, 16] : 12); }, delay + dur * 0.68);
+                clinkTimes.push(delay + dur * 0.64);
+                setTimeout(() => { if ('vibrate' in navigator) navigator.vibrate(grand ? [16, 30, 16] : 12); }, delay + dur * 0.64);
                 setTimeout(() => { if (++finished === 3) done(); }, delay + dur + 40);
             });
+            if (clinkTimes.length && typeof runWhenAudioRunning === 'function') {
+                runWhenAudioRunning((ctx) => { const tt = ctx.currentTime; clinkTimes.forEach(ms => dvClinkAt(tt + ms / 1000, grand)); });
+            }
         }
         function dvBuildStage() {
             const coins = document.getElementById('dvCoins');
@@ -14327,6 +14338,7 @@
         }
         function dvTossLine() {
             if (_dv.tossing || _dv.done) return;
+            if (typeof wakeUpAllAudioContexts === 'function') wakeUpAllAudioContexts();
             _dv.tossing = true;
             const btn = document.getElementById('dvTossBtn'); btn.disabled = true; btn.style.opacity = '.55';
             const i = _dv.yaos.length;
