@@ -14499,9 +14499,12 @@
             const btn = document.getElementById('dvAiBtn'); const out = document.getElementById('dvAiText');
             btn.disabled = true; btn.textContent = '大神解卦中…'; out.textContent = '';
             const prompt = '我是 TIME 8 的使用者，今天擲錢幣卜到第' + found.n + '卦「' + g[0] + '卦」，卦辭「' + g[3] + '」，白話「' + g[4] + '」' + (moving.length ? '，變爻是' + moving.map(i => dvYaoLabel(_dv.yaos[i].yang, i) + '「' + g[6][i] + '」').join('、') + (zhi ? '，之卦是第' + zhi.n + '卦「' + zhi.g[0] + '卦」' : '') : '，無變爻') + '。請以大神的口吻（幽默接地氣、先嘴兩句再給建議），給我今日工作與生活提醒，150 字內，具體、白話、不要空話，不要重述卦辭。只談時間管理、情緒調節、休息與人際分寸；不要給具體業務決策建議（例如提加薪、換工作、針對某位同事），不要斷言吉凶或預測結果。';
-            fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: prompt }] }) })
+            const askOnce = () => fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: prompt }] }) })
                 .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
-                .then(d => { out.textContent = (d && typeof d.reply === 'string' && d.reply.trim()) ? d.reply.trim() : '大神想了半天沒想出話，照上面的今日提醒走就好。'; })
+                .then(d => (d && typeof d.reply === 'string' && d.reply.trim()) ? d.reply.trim() : '');
+            askOnce()
+                .then(txt => txt || new Promise(res => setTimeout(() => askOnce().then(res).catch(() => res('')), 2500)))
+                .then(txt => { out.textContent = txt || '大神想了半天沒想出話，照上面的今日提醒走就好。'; })
                 .catch(() => { out.textContent = '大神現在忙線，稍後再試。先照上面的今日提醒走。'; })
                 .finally(() => { btn.disabled = false; btn.textContent = '請大神解卦'; });
         }

@@ -206,7 +206,7 @@ export function toTraditional(s) {
   return out.replace(/\uE000/g, '后').replace(/\uE001/g, '髮').replace(/\uE002/g, '臟').replace(/\uE003/g, '准');
 }
 
-const MODELS = ['particle-ai/particle-1:free', 'baidu/ernie-5.5-flash-preview:free']; // 自動換模型（2026-11-21 榮德親口訂）：主力回 particle，429／空回應自動換下一個備援；ERNIE 試用結束（空回應＋限流太頻繁）。
+const MODELS = ['particle-ai/particle-1:free', 'google/gemma-4-31b-it:free', 'nvidia/nemotron-3.5-lightning:free', 'openrouter/free']; // 自動換模型（2026-11-21 榮德親口訂）：主力回 particle，429／空回應自動換下一個備援；ERNIE 試用結束（空回應＋限流太頻繁）。
 const MAX_TOKENS = 1200; // v2.12.60：800 曾把回覆截成半句，拉到 1200（免費額度算次數不算 token，不多花額度）
 const CONTINUE_TOKENS = 400; // 斷尾續寫一次的上限
 const TEMPERATURE = 0.9;
