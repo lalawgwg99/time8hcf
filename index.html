@@ -16,9 +16,9 @@
             document.documentElement.setAttribute('data-layout', (_preMigrated && _preLayout.layout === 'classic') ? 'classic' : 'j5');
             /* v2.12.68 狀態雙色預載：依今日最後一筆打卡決定綠（工作中）或藍（休息中），避免開 App 閃色 */
             var _preHist = JSON.parse(localStorage.getItem('timecardHistory') || '{}');
-            var _preD = new Date(); var _preKey = _preD.getFullYear() + '-' + String(_preD.getMonth() + 1).padStart(2, '0') + '-' + String(_preD.getDate()).padStart(2, '0');
-            var _preRecs = _preHist[_preKey] || [];
-            document.documentElement.setAttribute('data-workstate', (_preRecs.length && _preRecs[_preRecs.length - 1].type === 'in') ? 'work' : 'rest');
+            /* 與 loadData 的 activeShiftKey 同邏輯：任一日期最後一筆為 in 即工作中（含跨日夜班） */
+            var _preWorking = Object.keys(_preHist).some(function (k) { var r = _preHist[k] || []; return r.length && r[r.length - 1].type === 'in'; });
+            document.documentElement.setAttribute('data-workstate', _preWorking ? 'work' : 'rest');
         } catch (e) { document.documentElement.setAttribute('data-layout', 'classic'); }
         setTimeout(function () { document.documentElement.classList.add('layout-ready'); }, 1500);
     </script>
