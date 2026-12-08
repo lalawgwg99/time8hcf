@@ -1060,6 +1060,32 @@
         }
 
 
+        /* v2.12.72 每日一卦（錢幣卜卦，取代靈籤） */
+        .dv-coins { display: flex; gap: 22px; justify-content: center; padding: 26px 0 6px; perspective: 700px; }
+        .dv-coin-wrap { position: relative; width: 66px; height: 86px; }
+        .dv-coin { width: 66px; height: 66px; position: relative; transform-style: preserve-3d; will-change: transform; }
+        .dv-face { position: absolute; inset: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 21px; font-weight: 800; color: #6B4E12; background: radial-gradient(circle at 35% 30%, #F6DE9C 0%, #E9C766 45%, #C79A2E 78%, #A87E1F 100%); border: 2px solid #9A7218; box-shadow: inset 0 0 0 3px rgba(255,244,200,.55), inset 0 -6px 12px rgba(120,84,10,.35); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .dv-face::after { content: ""; position: absolute; width: 15px; height: 15px; background: var(--card); border: 1.5px solid rgba(122,90,18,.65); border-radius: 2px; }
+        .dv-face span { position: relative; z-index: 1; text-shadow: 0 1px 0 rgba(255,246,210,.7); }
+        .dv-back { transform: rotateX(180deg); }
+        .dv-shadow { position: absolute; left: 6px; right: 6px; bottom: 2px; height: 10px; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(0,0,0,.30) 0%, rgba(0,0,0,0) 70%); will-change: transform, opacity; }
+        .dv-hex { display: flex; flex-direction: column; gap: 7px; align-items: center; margin: 14px 0 4px; min-height: 168px; justify-content: flex-end; }
+        .dv-line-row { display: flex; align-items: center; gap: 10px; height: 20px; }
+        .dv-yao-name { width: 34px; text-align: right; font-size: 11px; font-weight: 600; color: var(--label-tertiary); }
+        .dv-line { width: 128px; height: 11px; display: flex; gap: 14px; }
+        .dv-bar { height: 100%; background: var(--label); border-radius: 3px; transform: scaleX(0); transform-origin: left center; transition: transform .45s cubic-bezier(.2,.8,.3,1); }
+        .dv-bar.full { flex: 1; }
+        .dv-bar.half { flex: 1; }
+        .dv-line.drawn .dv-bar { transform: scaleX(1); }
+        .dv-move-tag { width: 34px; font-size: 10.5px; font-weight: 700; color: #B8860B; opacity: 0; transition: opacity .4s ease; }
+        .dv-move-tag.on { opacity: 1; animation: dvGlow 1.6s ease-in-out infinite; }
+        @keyframes dvGlow { 0%,100% { text-shadow: 0 0 0 rgba(217,164,65,0); } 50% { text-shadow: 0 0 9px rgba(217,164,65,.85); } }
+        .dv-dots { display: flex; gap: 7px; justify-content: center; margin: 12px 0 2px; }
+        .dv-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--separator); transition: background .3s ease, transform .3s ease; }
+        .dv-dot.on { background: #C79A2E; transform: scale(1.25); }
+        .dv-reveal { animation: dvReveal .55s cubic-bezier(.2,.8,.3,1) both; }
+        @keyframes dvReveal { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @media (prefers-reduced-motion: reduce) { .dv-bar { transition: none; } .dv-reveal { animation: none; } .dv-move-tag.on { animation: none; } }
         .yesterday-label-date {
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
             font-size: 9.5px;
@@ -5319,6 +5345,13 @@
                             </svg>
                             <span>功德</span>
                         </button>
+                        <!-- 4. 卜卦 (每日一卦) -->
+                        <button type="button" class="zen-tool-btn active-scale" id="ringDivineBadge" onclick="openDailyDivination()" title="每日一卦 · 擲錢幣卜卦" aria-label="每日一卦">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                                <line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="10" y2="12"/><line x1="14" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/>
+                            </svg>
+                            <span>卜卦</span>
+                        </button>
                     </div>
                 </div>
 
@@ -6198,8 +6231,8 @@
                         <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">下班後最下方「加入休息提醒」，把滿 11 小時可再上班的時間加到 Google 日曆，或按 ICS 下載日曆檔。</div>
                     </div>
                     <div style="padding:12px 16px;">
-                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">✦ 每日箴言</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">每天第一次上班打卡會跳出今日箴言（一句話＋工作／生活指引）；點「閱讀」可看人間筆記文章。</div>
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">☰ 每日一卦</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">每天第一次上班打卡會跳出每日一卦：擲三枚錢幣六次成卦，看今日卦象與提醒（同日重開是同一卦）；休息工具「卜卦」也可隨時打開。點「閱讀」可看人間筆記文章。</div>
                     </div>
                 </div>
 
@@ -6300,7 +6333,7 @@
                     </div>
                     <div style="padding:12px 16px;">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">🪵 功德（電子木魚）</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">點一下敲一下累積功德數，靜心解壓。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">點一下敲一下累積功德數，靜心解壓。每天敲滿 10 下會跳出今日靈籤，一天一次。</div>
                     </div>
                 </div>
 
@@ -6408,6 +6441,46 @@
 
                 <button onclick="closeUserManual()" class="active-scale"
                     style="width:100%; padding:14px; border-radius:var(--radius); font-size:15px; font-weight:600; background:var(--label); color:var(--bg); border:none; cursor:pointer; box-shadow:var(--shadow-button); letter-spacing:0.04em;">返回設定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Daily Hexagram Modal (每日一卦 · 錢幣卜卦，v2.12.72 取代靈籤) -->
+    <div id="divineModal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/45" style="-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)" onclick="closeDivineModal()"></div>
+        <div class="absolute bottom-0 left-0 right-0 rounded-t-[28px] modal-enter max-w-md mx-auto" style="background:var(--bg); max-height:92vh; overflow-y:auto;">
+            <div style="padding:14px 20px 0; position:sticky; top:0; background:var(--bg); z-index:10;">
+                <div class="sheet-handle"></div>
+                <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:12px; border-bottom:0.5px solid var(--separator);">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <span style="font-size:17px; font-weight:700; color:var(--label); letter-spacing:-0.02em;">☰ 每日一卦</span>
+                        <span id="dvDate" style="font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; background:var(--fill-secondary); color:var(--label-secondary);"></span>
+                    </div>
+                    <button onclick="closeDivineModal()" aria-label="關閉" style="width:30px; height:30px; border-radius:50%; border:none; background:var(--fill-secondary); color:var(--label-secondary); cursor:pointer; font-size:14px;">✕</button>
+                </div>
+            </div>
+            <div style="padding:6px 24px 34px;">
+                <div id="dvStage">
+                    <div id="dvRoundLabel" style="text-align:center; font-size:13px; font-weight:600; color:var(--label-secondary); margin-top:10px;">靜心，想著今天</div>
+                    <div class="dv-coins" id="dvCoins"></div>
+                    <div class="dv-hex" id="dvHex"></div>
+                    <div class="dv-dots" id="dvDots"></div>
+                    <button type="button" id="dvTossBtn" onclick="dvTossLine()" class="active-scale" style="display:block; width:100%; margin-top:14px; padding:15px; border-radius:14px; border:none; background:#C79A2E; color:#FFFFFF; font-size:16px; font-weight:700; cursor:pointer; letter-spacing:0.06em;">擲錢幣</button>
+                </div>
+                <div id="dvResult" class="hidden">
+                    <div id="dvGuaName" style="text-align:center; font-size:30px; font-weight:800; color:var(--label); margin-top:14px; letter-spacing:0.04em;"></div>
+                    <div id="dvGuaSub" style="text-align:center; font-size:12.5px; color:var(--label-secondary); margin-top:4px;"></div>
+                    <div id="dvGuaci" style="text-align:center; font-size:14px; color:var(--label-secondary); margin-top:12px; line-height:1.7;"></div>
+                    <div id="dvBaihua" style="font-size:15px; color:var(--label); line-height:1.75; margin-top:14px;"></div>
+                    <div id="dvQishi" style="font-size:15px; font-weight:700; color:#B8860B; line-height:1.7; margin-top:12px; padding:12px 14px; background:rgba(199,154,46,.10); border-radius:12px;"></div>
+                    <div id="dvMoving" style="font-size:13.5px; color:var(--label-secondary); line-height:1.75; margin-top:12px;"></div>
+                    <button type="button" id="dvAiBtn" onclick="dvAskBuddy()" class="active-scale" style="display:block; width:100%; margin-top:16px; padding:13px; border-radius:14px; border:0.5px solid var(--separator); background:var(--card); color:var(--label); font-size:14.5px; font-weight:700; cursor:pointer;">請一筒解卦</button>
+                    <div id="dvAiText" style="font-size:14.5px; color:var(--label); line-height:1.8; margin-top:12px;"></div>
+                    <div style="display:flex; gap:8px; margin-top:18px;">
+                        <button type="button" onclick="dvReplay()" class="active-scale" style="flex:1; padding:13px; border-radius:14px; border:0.5px solid var(--separator); background:var(--fill-secondary); color:var(--label); font-size:14px; font-weight:600; cursor:pointer;">重看擲幣</button>
+                        <button type="button" onclick="closeDivineModal()" class="active-scale" style="flex:2; padding:13px; border-radius:14px; border:none; background:var(--label); color:var(--bg); font-size:15px; font-weight:700; cursor:pointer;">收下今日卦</button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -6736,6 +6809,10 @@
                     </div>
                 </div>
 
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 4px; margin-bottom:10px;">
+                    <span id="muyuSlipHint" style="font-size:12px; font-weight:600; color:#B8860B;"></span>
+                    <button type="button" id="muyuSlipBtn" class="hidden" onclick="closeMuyuModal(); openTodayFortune();" style="flex-shrink:0; padding:6px 12px; border-radius:999px; border:0.5px solid var(--separator); background:var(--card); color:var(--label); font-size:12px; font-weight:700; cursor:pointer;">看今日靈籤</button>
+                </div>
                 <!-- 大尺寸 3D 質感向量木魚敲擊舞台 -->
                 <div class="muyu-stage-card" id="muyuStageCard" onclick="tapHallMuyu(event)">
                     <div class="muyu-stage-ambient" id="muyuStageAmbient"></div>
@@ -13221,6 +13298,7 @@
         let _muyuState = {
             totalMerit: 0,
             todayMerit: 0,
+            todayKnocks: 0,
             todayDate: '',
             activeSkin: 'wood',
             activeMode: 'work',
@@ -13241,6 +13319,7 @@
                     return {
                         totalMerit: legacy,
                         todayMerit: 0,
+                        todayKnocks: 0,
                         todayDate: today,
                         activeSkin: 'wood',
                         activeMode: 'work',
@@ -13251,11 +13330,14 @@
                 const parsed = JSON.parse(raw);
                 if (parsed.todayDate !== today) {
                     parsed.todayMerit = 0;
+                    parsed.todayKnocks = 0;
                     parsed.todayDate = today;
                 }
+                if (parsed.todayKnocks === undefined) parsed.todayKnocks = parsed.todayMerit || 0;
                 return {
                     totalMerit: parsed.totalMerit || 0,
                     todayMerit: parsed.todayMerit || 0,
+                    todayKnocks: parsed.todayKnocks || 0,
                     todayDate: parsed.todayDate || today,
                     activeSkin: parsed.activeSkin || 'wood',
                     activeMode: parsed.activeMode || 'work',
@@ -13266,6 +13348,7 @@
                 return {
                     totalMerit: 0,
                     todayMerit: 0,
+                    todayKnocks: 0,
                     todayDate: '',
                     activeSkin: 'wood',
                     activeMode: 'work',
@@ -13647,7 +13730,9 @@
 
             _muyuState.totalMerit += meritGain;
             _muyuState.todayMerit += meritGain;
+            _muyuState.todayKnocks = (_muyuState.todayKnocks || 0) + 1;
             writeMuyuState(_muyuState);
+            dvCheckSlipByKnocks();
 
             _muyuCombo++;
             if (_muyuComboTimer) clearTimeout(_muyuComboTimer);
@@ -13757,6 +13842,7 @@
                     `;
                 }).join('');
             }
+            dvUpdateSlipHint();
         }
 
         function selectMuyuSkin(skinId) {
@@ -14089,6 +14175,224 @@
             }
         }
 
+        /* ===== 每日一卦（錢幣卜卦，v2.12.72：取代每日靈籤自動降臨；靈籤改由功德敲滿 10 下觸發） ===== */
+        const DIVINE_GUA = [["乾","乾","乾","乾：元亨。利貞。","剛健進取，元亨利貞，時機大好，利於積極行動。","天行健，君子以自強不息——該出手時就出手。",["潛龍勿用。","見龍在田，利見大人。","君子終日乾乾，夕惕若；厲，无咎。","或躍在淵，无咎。","飛龍在天，利見大人。","亢龍，有悔。"]],["坤","坤","坤","坤：元亨。利牝馬之貞。君子有攸往，先迷後得主。利西南得朋，東北喪朋。安貞，吉。","柔順包容，以靜制動，順勢而為則吉，不宜搶先強出頭。","厚德載物，先守後攻，柔軟是最強的韌性。",["履霜，堅冰至。","直方大，不習无不利。","含章，可貞。或從王事，无成有終。","括囊，无咎无譽。","黃裳，元吉。","龍戰于野，其血玄黃。"]],["屯","坎","震","屯：元亨，利貞。勿用有攸往，利建侯。","萬事起頭難，草創維艱，宜守不宜進，先蓄勢待發。","種子破土前都在黑暗裡，別急。",["磐桓，利居貞，利建侯。","屯如邅如，乘馬班如，匪寇婚媾，女子貞不字，十年乃字。","即鹿无虞，惟入于林中，君子幾不如舍，往吝。","乘馬班如，求婚媾，往，吉无不利。","屯其膏；小貞吉，大貞凶。","乘馬班如，泣血漣如。"]],["蒙","艮","坎","蒙：亨。匪我求童蒙，童蒙求我。初筮告，再三瀆，瀆則不告。利貞。","蒙昧待啟，有如學童，宜虛心學習請益，不宜自作主張。","不懂就問，是最快的路。",["發蒙，利用刑人，用說桎梏，以往吝。","包蒙吉，納婦吉，子克家。","勿用取女，見金夫，不有躬，无攸利。","困蒙，吝。","童蒙，吉。","擊蒙，不利為寇，利禦寇。"]],["需","坎","乾","需：有孚，光亨。貞吉，利涉大川。","時機未到，如人待食，耐心等待，養精蓄銳，終將得遂。","該等的時候等，本身就是實力。",["需于郊，利用恆，无咎。","需于沙，小有言，終吉。","需于泥，致寇至。","需于血，出自穴。","需于酒食，貞吉。","入于穴，有不速之客三人來，敬之終吉。"]],["訟","乾","坎","訟：有孚，窒，惕，中吉，終凶。利見大人，不利涉大川。","爭執難免，宜和解退讓；興訟兩敗俱傷，見好就收。","贏了道理輸了關係，不划算。",["不永所事，小有言，終吉。","不克訟，歸而逋，其邑人三百戶无眚。","食舊德，貞厲，終吉。或從王事，无成。","不克訟，復即命渝，安貞吉。","訟，元吉。","或錫之鞶帶，終朝三褫之。"]],["師","坤","坎","師：貞丈人吉，无咎。","如軍出征，需紀律、領導與人和，眾志成城可成大事。","帶人先帶心，號令要清楚。",["師出以律，否臧，凶。","在師中吉，无咎；王三錫命。","師或輿尸，凶。","師左次，无咎。","田有禽，利執言，无咎。長子帥師，弟子輿尸，貞凶。","大君有命，開國承家，小人勿用。"]],["比","坎","坤","比：吉。原筮元永貞，无咎。不寧方來，後夫凶。","親附合作，擇善而從，眾星拱月，團結則吉。","選對夥伴，事半功倍。",["有孚，比之，无咎。有孚盈缶，終來有它，吉。","比之自內，貞吉。","比之匪人。","外比之，貞吉。","顯比。王用三敺，失前禽，邑人不誡，吉。","比之无首，凶。"]],["小畜","巽","乾","小畜：亨。密雲不雨，自我西郊。","小有積蓄，密雲不雨，時機未熟，暫且蓄勢，宜小不宜大。","小步前進，別想一次到位。",["復自道，何其咎，吉。","牽復，吉。","車說輹，夫妻反目。","有孚，血去惕出，无咎。","有孚攣如，富以其鄰。","既雨既處，尚得載，婦貞厲，月幾望，君子征凶。"]],["履","乾","兌","履虎尾，不咥人，亨。","如履虎尾，處境險而宜慎，謹守分寸禮數，可保平安。","禮數做足，貴人自來。",["素履，往无咎。","履道坦坦，幽人貞吉。","眇能視，跛能履，履虎尾，咥人，凶。武人為于大君。","履虎尾，愬愬終吉。","夬履，貞厲。","視履考詳，其旋元吉。"]],["泰","坤","乾","泰：小往大來，吉亨。","天地交泰，上下通達，小往大來，把握良機。","好運來時，要敢接。",["拔茅茹以其彙，征吉。","包荒。用馮河，不遐遺；朋亡。得尚于中行。","无平不陂，无往不復，艱貞无咎。勿恤其孚，于食有福。","翩翩，不富以其鄰；不戒以孚。","帝乙歸妹，以祉，元吉。","城復于隍，勿用師，自邑告命，貞吝。"]],["否","乾","坤","否之匪人，不利君子貞，大往小來。","閉塞不通，君子道消，宜守不宜動，靜待轉機。","低潮時不亂動，就是贏。",["拔茅茹以其彙，貞吉。亨。","包承，小人吉，大人否。亨。","包羞。","有命，无咎，疇離祉。","休否，大人吉。其亡其亡，繫于包桑。","傾否，先否後喜。"]],["同人","乾","離","同人于野，亨。利涉大川，利君子貞。","與人和同，廣結善緣，利於合作，眾人拾柴火焰高。","同頻的人會互相照亮。",["同人于門，無咎。","同人于宗，吝。","伏戎于莽，升其高陵，三歲不興。","乘其庸，弗克攻，吉。","同人，先號啕而後笑。大師克相遇。","同人于郊，無悔。"]],["大有","離","乾","大有：元亨。","大有所獲，豐收之時，宜謙遜分享，防驕奢。","得到越多，越要低調。",["无交害，匪咎，艱則无咎。","大轝以載，有攸往，无咎。","公用亨于天子，小人弗克。","匪其尫，无咎。","厥孚交如，威如；吉。","自天佑之，吉无不利。"]],["謙","坤","艮","謙：亨，君子有終。","謙虛受益，卑以自牧，低調者得人助，終吉。","真本事不需要張揚。",["謙謙君子，用涉大川，吉。","鳴謙，貞吉。","勞謙君子，有終吉。","无不利，撝謙。","不富，以其鄰，利用侵伐，无不利。","鳴謙，利用行師，征邑國。"]],["豫","震","坤","豫：利建侯行師。","歡愉和樂，宜未雨綢繆，防樂極生悲，建侯行師皆利。","開心的時候，想想風險。",["鳴豫，凶。","介于石，不終日，貞吉。","盱豫，悔。遲有悔。","由豫，大有得。勿疑。朋盍戠。","貞疾，恆不死。","冥豫，成有渝，无咎。"]],["隨","兌","震","隨：元亨。利貞。无咎。","隨順時勢，如影隨形，順水推舟，靈活應變則吉。","順勢而為，比逆流划船輕鬆。",["官有渝，貞吉。出門交有功。","係小子，失丈夫。","係丈夫，失小子。隨，有求得利，居貞。","隨有獲，貞凶。有孚在道，以明，何咎。","孚于嘉，吉。","拘係之，乃從維之。王用亨于西山。"]],["蠱","艮","巽","蠱：元亨。利涉大川。先甲三日，後甲三日。","積弊待革，器皿生蟲，宜整頓改革，振衰起敝。","該修的現在修，別拖。",["幹父之蠱，有子考，无咎，厲終吉。","幹母之蠱，不可貞。","幹父之蠱，小有悔，无大咎。","裕父之蠱，往見吝。","幹父之蠱，用譽。","不事王侯，高尚其事。"]],["臨","坤","兌","臨：元亨。利貞。至于八月有凶。","居上臨下，如官臨民，宜以德服人，親近正道。","位置越高，姿態越低。",["咸臨，貞吉。","咸臨，吉无不利。","甘臨，无攸利。既憂之，无咎。","至臨，无咎。","知臨，大君之宜，吉。","敦臨，吉无咎。"]],["觀","巽","坤","觀：盥而不薦，有孚顒若。","觀察省思，如樓觀示人，以身作則，靜觀其變。","先看清楚，再出手。",["童觀，小人无咎，君子吝。","窺觀，利女貞。","觀我生，進退。","觀國之光，利用賓于王。","觀我生，君子无咎。","觀其生，君子无咎。"]],["噬嗑","離","震","噬嗑：亨。利用獄。","排除障礙，如噬咬硬物，果斷處置，咬緊牙關過關。","該斷就斷，拖只會更痛。",["屨校滅趾，无咎。","噬膚滅鼻，无咎。","噬昔肉，遇毒；小吝，无咎。","噬乾胏，得金矢，利艱貞，吉。","噬乾肉，得黃金，貞厲，无咎。","何校滅耳，凶。"]],["賁","艮","離","賁：亨。小利有攸往。","文飾外表，內實外華，適度包裝有助成事，小事可為。","門面顧好，是對人的尊重。",["賁其趾，舍車而徒。","賁其須。","賁如濡如，永貞吉。","賁如皤如，白馬翰如，匪寇婚媾。","賁於丘園，束帛戔戔，吝，終吉。","白賁，无咎。"]],["剝","艮","坤","剝：不利。有攸往。","剝落衰敗，如床腳被蛀，宜守成待時，不宜擴張冒進。","逆風時，先保本。",["剝牀以足，蔑貞凶。","剝牀以辨，蔑貞凶。","剝之，无咎。","剝牀以膚，凶。","貫魚，以宮人寵，无不利。","碩果不食，君子德車，小人剝廬。"]],["復","坤","震","復：亨。出入无疾，朋來无咎。反復其道，七日來復，利有攸往。","復甦轉機，一陽來復，七日來復，重新出發正當時。","跌倒了，爬起來就是新的開始。",["不遠復，无祇悔，元吉。","休復，吉。","頻復，厲无咎。","中行獨復。","敦復，无悔。","迷復，凶，有災眚。用行師，終有大敗，以其國君，凶；至于十年，不克征。"]],["无妄","乾","震","无妄：元亨。利貞。其匪正有眚，不利有攸往。","順其自然，不妄動妄求，誠心正意則無災，大利。","別算計太多，真誠最省力。",["无妄，往吉。","不耕穫，不菑畬，則利有攸往。","无妄之災，或繫之牛，行人之得，邑人之災。","可貞，无咎。","无妄之疾，勿藥有喜。","无妄，行有眚，无攸利。"]],["大畜","艮","乾","大畜：利貞，不家食吉，利涉大川。","大有積蓄，厚積薄發，止健於內，時機一到即動。","存夠了本事，就等風來。",["有厲利已。","輿說輹。","良馬逐，利艱貞，吉。日閑輿衛，利有攸往。","童牛之告，元吉。","豶豕之牙，吉。","何天之衢，亨。"]],["頤","艮","震","頤：貞吉。觀頤，自求口實。","頤養之道，慎言語、節飲食，養生養德，觀其所養。","照顧好身體，才有本錢談未來。",["舍爾靈龜，觀我朵頤，凶。","顛頤，拂經，于丘頤，征凶。","拂頤，貞凶，十年勿用，无攸利。","顛頤吉，虎視眈眈，其欲逐逐，无咎。","拂經，居貞吉，不可涉大川。","由頤，厲吉，利涉大川。"]],["大過","兌","巽","大過：棟橈，利有攸往，亨。","非常之時行非常之事，如棟樑彎曲，宜果斷擔當，獨立不懼。","非常時期，別用平常心態。",["藉用白茅，无咎。","枯楊生稊，老夫得其女妻，无不利。","棟橈，凶。","棟隆，吉。有它吝。","枯楊生華，老婦得其士夫，无咎无譽。","過涉滅頂，凶，无咎。"]],["坎","坎","坎","習坎：有孚，維心亨。行有尚。","重重險阻，如水洊至，宜堅守正道，步步為營，習坎心亨。","關關難過，關關過。",["習坎，入于坎窞，凶。","坎有險，求小得。","來之坎坎，險且枕，入于坎窞，勿用。","尊酒簋，貳用缶。内約自牖，終无咎。","坎不盈，禔既平，无咎。","係用徽纆，寘于叢棘，三歲不得，凶。"]],["離","離","離","離：利貞。亨。畜牝牛，吉。","光明附麗，如火依附而明，宜依附正道，文明外顯。","發光之前，先找對可以依靠的。",["履錯然，敬之无咎。","黃離，元吉。","日昃之離，不鼓缶而歌，則大耋之差，凶。","突如其來如，焚如，死如，棄如。","出涕沱若，戚嗟若，吉。","王用出征，有嘉折首，獲匪其醜，无咎。"]],["咸","兌","艮","咸：亨。利貞。取女吉。","感應相通，如少男少女相感，心意相合，無心之感最真。","真誠相待，感應自然來。",["咸其拇。","咸其腓，凶，居吉。","咸其股，執其隨，往吝。","貞吉悔亡，憧憧往來，朋從爾思。","咸其脢，无悔。","咸其輔，頰，舌。"]],["恒","震","巽","恆：亨，无咎。利貞，利有攸往。","恆久不變，持之以恆，如雷風相與，細水長流。","每天做一點，勝過一次爆發。",["浚恆，貞凶，无攸利。","悔亡。","不恆其德，或承之羞，貞吝。","田无禽。","恆其德，貞，婦人吉，夫子凶。","震恆，凶。"]],["遯","乾","艮","遯：亨。小利貞。","退避藏鋒，時不利則退，如鹿遠遁，保存實力。","退一步不是輸，是為了走更遠。",["遯尾，厲，勿用有攸往。","執之用黃牛之革，莫之勝說。","係遯，有疾厲，畜臣妾吉。","好遯君子吉，小人否。","嘉遯，貞吉。","肥遯，无不利。"]],["大壯","震","乾","大壯：利貞。","壯大強盛，如羊觸藩，宜守正不逞強，防過剛則折。","強的時候，更要守規矩。",["壯于趾，征凶，有孚。","貞吉。","小人用壯，君子用罔，貞厲。羝羊觸藩，羸其角。","貞吉悔亡，藩決不羸，壯于大轝之腹。","喪羊于易，无悔。","羝羊觸藩，不能退，不能遂，无攸利，艱則吉。"]],["晉","離","坤","晉：康侯用錫馬蕃庶，晝日三接。","前進光明，如旭日東升，柔進而上，宜積極進取。","順風時，把帆張滿。",["晉如，摧如，貞吉。罔孚，裕无咎。","晉如，愁如，貞吉。受茲介福，于其王母。","眾允，悔亡。","晉如鼫鼠，貞厲。","悔亡，矢得勿恤，往吉无不利。","晉其角，維用伐邑，厲吉无咎，貞吝。"]],["明夷","坤","離","明夷：利艱貞。","光明受傷，如日入地中，宜韜光養晦，避其鋒芒。","環境不對時，先保護自己。",["明夷于飛，垂其翼。君子于行，三日不食，有攸往，主人有言。","明夷，夷于左股，用拯馬壯，吉。","明夷于南狩，得其大首，不可疾貞。","入于左腹，獲明夷之心，于出門庭。","箕子之明夷，利貞。","不明晦，初登于天，後入于地。"]],["家人","巽","離","家人：利女貞。","齊家之道，內外有序，女正位乎內，家和萬事興。","把家顧好，是最大的底氣。",["閑有家，悔亡。","无攸遂，在中饋，貞吉。","家人嗃嗃，悔厲吉；婦子嘻嘻，終吝。","富家，大吉。","王假有家，勿恤。吉。","有孚威如，終吉。"]],["睽","離","兌","睽：小事吉。","意見相左，如兩女同居而志異，宜求同存異，和而不同。","不合沒關係，各走各的也行。",["悔亡，喪馬勿逐，自復；見惡人无咎。","遇主于巷，无咎。","見輿曳，其牛𧤊，其人天且劓，无初有終。","睽孤，遇元夫，交孚，厲无咎。","悔亡，厥宗噬膚，往何咎。","睽孤，見豕負涂，載鬼一車，先張之弧，後說之弧，匪寇婚媾，往遇雨則吉。"]],["蹇","坎","艮","蹇：利西南，不利東北；利見大人，貞吉。","進退維谷，如跛行涉險，宜停下反省，待時而動。","卡住的時候，停下來想比硬闖好。",["往蹇，來譽。","王臣蹇蹇，匪躬之故。","往蹇來反。","往蹇來連。","大蹇朋來。","往蹇來碩，吉；利見大人。"]],["解","震","坎","解：利西南，无所往，其來復吉。有攸往，夙吉。","困境得解，如雷雨作而萬物舒，雨過天晴，宜把握轉機。","難關過了，就別再回頭看。",["无咎。","田獲三狐，得黃矢，貞吉。","負且乘，致寇至，貞吝。","解而拇，朋至斯孚。","君子惟有解，吉；有孚于小人。","公用射隼，于高墉之上，獲之，无不利。"]],["損","艮","兌","損：有孚，元吉。无咎，可貞，利有攸往。曷之用？二簋可用享。","減損奉獻，捨小取大，損下益上，損己利人終有益。","有捨才有得。",["祀事遄往，无咎，酌損之。","利貞，征凶，弗損益之。","三人行，則損一人；一人行，則得其友。","損其疾，使遄有喜，无咎。","或益之，十朋之龜弗克違，元吉。","弗損益之，无咎，貞吉，利有攸往，得臣无家。"]],["益","巽","震","益：利有攸往。利涉大川。","增益助人，損上益下，利人利己，雪中送炭。","幫人，就是幫未來的自己。",["利用為大作，元吉，无咎。","或益之，十朋之龜弗克違，永貞吉。王用享于帝，吉。","益之用凶事，无咎。有孚中行，告公用圭。","中行，告公從。利用為依遷國。","有孚惠心，勿問元吉。有孚惠我德。","莫益之，或擊之，立心勿恆，凶。"]],["夬","兌","乾","夬：揚于王庭，孚號，有厲，告自邑，不利即戎，利有攸往。","果斷決裂，如潰決之堤，清除小人，光明正大處理。","該切割的，漂亮地切割。",["壯于前趾，往不勝為咎。","惕號，莫夜有戎，勿恤。","壯于頄，有凶。君子夬夬，獨行遇雨，若濡有慍，无咎。","臀无膚，其行次且。牽羊悔亡，聞言不信。","莧陸夬夬，中行无咎。","无號，終有凶。"]],["姤","乾","巽","姤：女壯，勿用取女。","不期而遇，如風行天下，防微杜漸，慎始為要。","好的開始要珍惜，壞的苗頭要早斷。",["系于金柅，貞吉，有攸往，見凶，羸豕，孚，蹢躅。","包有魚，无咎，不利賓。","臀无膚，其行次且，厲，无大咎。","包无魚，起凶。","以杞包瓜，含章，有隕自天。","姤其角，吝，无咎。"]],["萃","兌","坤","萃：王假有廟，利見大人，亨。利貞。用大牲吉，利有攸往。","聚集精華，人才薈萃，如水聚於澤，宜團結合作。","把對的人聚在一起，事就成了一半。",["有孚不終，乃亂乃萃，若號一握為笑，勿恤，往无咎。","引吉，无咎，孚乃利用禴。","萃如，嗟如，无攸利，往无咎，小吝。","大吉，无咎。","萃有位，无咎。匪孚，元永貞，悔亡。","齎資涕洟，无咎。"]],["升","坤","巽","升：元亨，用見大人，勿恤，南征吉。","步步高升，如木生地中，穩健上升，積小成大。","爬樓梯比坐電梯踏實。",["允升，大吉。","孚乃利用禴，无咎。","升虛邑。","王用享于岐山，吉无咎。","貞吉，升階。","冥升，利于不息之貞。"]],["困","兌","坎","困：亨，貞大人吉，无咎，有言不信。","困頓受限，如澤無水，堅守信念，困而不失其所，終亨。","被困住時，守住心就不算輸。",["臀困于株木，入于幽谷，三歲不覿。","困于酒食，朱紱方來，利用亨祀，征凶，无咎。","困于石，據于蒺蔾，入于其宮，不見其妻，凶。","來荼荼，困于金轝，吝，有終。","劓刖，困于赤紱，乃徐有說，利用祭祀。","困于葛藟，于臲卼，曰動悔。有悔，征吉。"]],["井","坎","巽","井：改邑不改井，无喪无得，往來井井。汔至亦未繘井。羸其瓶，凶。","井養不窮，如水井惠人，宜修德惠人，默默滋養。","做那口人人需要的井。",["井泥不食，舊井无禽。","井谷射鮒，瓮敝漏。","井渫不食，為我心惻，可用汲，王明，並受其福。","井甃，无咎。","井冽，寒泉食。","井收勿幕，有孚元吉。"]],["革","兌","離","革：已日乃孚，元亨。利貞。悔亡。","變革維新，如澤中有火，除舊布新，時機已到就改。","該換跑道時，別留戀舊地圖。",["鞏用黃牛之革。","已日乃革之，征吉，无咎。","征凶，貞厲，革言三就，有孚。","悔亡，有孚改命，吉。","大人虎變，未占有孚。","君子豹變，小人革面，征凶，居貞吉。"]],["鼎","離","巽","鼎：元吉，亨。","鼎新革故，如大烹養賢，穩重器局，可承擔大任。","能扛鼎的人，先穩住自己。",["鼎顛趾，利出否，得妾以其子，无咎。","鼎有實，我仇有疾，不我能即，吉。","鼎耳革，其行塞，雉膏不食，方雨虧悔，終吉。","鼎折足，覆公餗，其刑渥，凶。","鼎黃耳金鉉，利貞。","鼎玉鉉，大吉，无不利。"]],["震","震","震","震：亨。震來虩虩，笑言啞啞。震驚百里，不喪匕鬯。","震動驚醒，如雷洊至，臨危不亂，恐致福也。","被嚇醒之後，記得往前走。",["震來虩虩，後笑言啞啞，吉。","震來厲，億喪貝，躋于九陵，勿逐，七日得。","震蘇蘇，震行无眚。","震遂泥。","震往來厲，億无喪，有事。","震索索，視矍矍，征凶。震不于其躬，于其鄰，无咎。婚媾有言。"]],["艮","艮","艮","艮：艮其背，不獲其身，行其庭，不見其人，无咎。","止於當止，如山靜止，知止不殆，動靜有度。","懂得停下來，也是一種能力。",["艮其趾，无咎，利永貞。","艮其腓，不拯其隨，其心不快。","艮其限，裂其夤，厲閽心。","艮其身，无咎。","艮其輔，言有孚，悔亡。","敦艮，吉。"]],["漸","巽","艮","漸：女歸吉，利貞。","循序漸進，如鴻漸於陸，女歸吉，水到渠成。","慢就是快，穩就是贏。",["鴻漸于干，小子厲，有言，无咎。","鴻漸于磐，飲食衎衎，吉。","鴻漸于陸，夫征不復，婦孕不育，凶；利禦寇。","鴻漸于木，或得其桷，无咎。","鴻漸于陵，婦三歲不孕，終莫之勝，吉。","鴻漸于陸，其羽可用為儀，吉。"]],["歸妹","震","兌","歸妹：征凶，无攸利。","如妹出嫁，宜守正待時，位不當則凶，不宜躁進。","位置不對時，先把本分做好。",["歸妹以娣，跛能履，征吉。","眇能視，利幽人之貞。","歸妹以須，反歸以娣。","歸妹愆期，遲歸有時。","帝乙歸妹，其君之袂，不如其娣之袂良，月幾望，吉。","女承筐无實，士刲羊无血，无攸利。"]],["豐","震","離","豐：亨。王假之，勿憂，宜日中。","豐盛之極，如日中天，宜防盛極而衰，居安思危。","最滿的時候，記得留白。",["遇其配主，雖旬无咎，往有尚。","豐其蔀，日中見斗，往得疑疾，有孚發若，吉。","豐其沛，日中見沬，折其右肱，无咎。","豐其蔀，日中見斗，遇其夷主，吉。","來章，有慶譽，吉。","豐其屋，蔀其家，窺其戶，闃其无人，三歲不觌，凶。"]],["旅","離","艮","旅：小亨，旅貞吉。","羈旅在外，如客居他鄉，謹慎柔順，守正可亨。","出門在外，低調平安是福。",["旅瑣瑣，斯其所取災。","旅即次，懷其資，得僮僕貞。","旅焚其次，喪其僮僕，貞厲。","旅于處，得其資斧，我心不快。","射雉一矢亡，終以譽命。","鳥焚其巢，旅人先笑後號咷。喪牛于易，凶。"]],["巽","巽","巽","巽：小亨。利有攸往。利見大人。","巽順入微，如風無孔不入，以柔克剛，循循善誘。","柔軟的身段，走得進人心。",["進退，利武人之貞。","巽在牀下，用史巫紛若，吉无咎。","頻巽，吝。","悔亡，田獲三品。","貞吉悔亡，无不利。无初有終，先庚三日，後庚三日，吉。","巽在牀下，喪其資斧，貞凶。"]],["兌","兌","兌","兌：亨。利貞。","喜悅和合，如澤水相說，以誠相說，朋友自來。","讓人開心的人，運氣不會差。",["和兌，吉。","孚兌，吉，悔亡。","來兌，凶。","商兌，未寧，介疾有喜。","孚于剝，有厲。","引兌。"]],["渙","巽","坎","渙：亨，王假有廟，利涉大川，利貞。","渙散待聚，如風行水上，宜凝聚人心，化解離心。","散了，就一個一個找回來。",["用拯馬壯，吉，悔亡。","渙奔其机，悔亡。","渙其躬，无悔。","渙其群，元吉。渙有丘，匪夷所思。","渙汗其大號，渙王居，无咎。","渙其血，去逖出，无咎。"]],["節","坎","兌","節：亨。苦節不可貞。","節制有度，如澤上有水，不過不及，守分為要。","有節制的人，走得遠。",["不出戶庭，无咎。","不出門庭，凶。","不節若，則嗟若，无咎。","安節，亨。","甘節，吉；往有尚。","苦節，貞凶，悔亡。"]],["中孚","巽","兌","中孚：豚魚吉，利涉大川，利貞。","誠信為本，如澤上有風，心誠則靈，信及豚魚。","誠信是最硬的通貨。",["虞吉，有它不燕。","鳴鶴在陰，其子和之，我有好爵，吾與爾靡之。","得敵，或鼓或罷，或泣或歌。","月既望，馬匹亡，无咎。","有孚攣如，无咎。","翰音登于天，貞凶。"]],["小過","震","艮","小過：亨。利貞。可小事，不可大事。飛鳥遺之音，不宜上宜下，大吉。","小有過越，如鳥飛過高，宜謹小慎微，不宜大事。","小事做到位，大事自然來。",["飛鳥以凶。","過其祖，遇其妣；不及其君，遇其臣；无咎。","弗過防之，從或戕之，凶。","无咎，弗過遇之。往厲必戒，勿用永貞。","密雲不雨，自我西郊，公弋取彼在穴。","弗遇過之，飛鳥離之，凶，是謂災眚。"]],["既濟","坎","離","既濟：亨小。利貞。初吉終亂。","大功告成，如水火既濟，慎終如始，防初吉終亂。","成功之後，更要小心。",["曳其輪，濡其尾，无咎。","婦喪其茀，勿逐，七日得。","高宗伐鬼方，三年克之，小人勿用。","繻有衣袽，終日戒。","東鄰殺牛，不如西鄰之禴祭，實受其福。","濡其首，厲。"]],["未濟","離","坎","未濟：亨。小狐汔濟，濡其尾，无攸利。","未竟之業，如火水未濟，前景可期，慎始敬終。","故事還沒完，好戲在後頭。",["濡其尾，吝。","曳其輪，貞吉。","未濟，征凶，利涉大川。","貞吉，悔亡，震用伐鬼方，三年有賞于大國。","貞吉，无悔，君子之光，有孚，吉。","有孚于飲酒，无咎，濡其首，有孚失是。"]]];
+        const DIVINE_TRI = { "111": "乾", "110": "兌", "101": "離", "100": "震", "011": "巽", "010": "坎", "001": "艮", "000": "坤" };
+        const DV_NUM = ["初", "二", "三", "四", "五", "上"];
+        let _dv = { yaos: [], tossing: false, done: false, replaying: false };
+
+        function dvFindGua(yaos) {
+            const bits = yaos.map(y => y.yang ? "1" : "0");
+            const lower = DIVINE_TRI[bits.slice(0, 3).join("")];
+            const upper = DIVINE_TRI[bits.slice(3, 6).join("")];
+            const idx = DIVINE_GUA.findIndex(g => g[1] === upper && g[2] === lower);
+            return idx >= 0 ? { n: idx + 1, g: DIVINE_GUA[idx] } : null;
+        }
+        function dvYaoLabel(yang, i) { return DV_NUM[i] + (yang ? "九" : "六"); }
+        function dvCoinToss() { const faces = [0, 0, 0].map(() => Math.random() < 0.5 ? 3 : 2); return { v: faces[0] + faces[1] + faces[2], faces }; }
+        function dvClink(delay) {
+            try {
+                const go = () => {
+                    const ctx = getSharedAudioCtx(); if (!ctx) return;
+                    const t = ctx.currentTime + (delay || 0);
+                    [2600 + Math.random() * 500, 3900 + Math.random() * 600].forEach((f, i) => {
+                        const o = ctx.createOscillator(), g = ctx.createGain();
+                        o.type = "triangle"; o.frequency.value = f;
+                        const peak = i === 0 ? 0.20 : 0.09;
+                        g.gain.setValueAtTime(0.0001, t);
+                        g.gain.exponentialRampToValueAtTime(peak, t + 0.012);
+                        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+                        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.26);
+                    });
+                };
+                if (typeof runWhenAudioRunning === 'function') runWhenAudioRunning(go); else go();
+            } catch (e) {}
+        }
+        function dvBuildStage() {
+            const coins = document.getElementById('dvCoins');
+            coins.innerHTML = [0, 1, 2].map(() => '<div class="dv-coin-wrap"><div class="dv-coin"><div class="dv-face"><span>字</span></div><div class="dv-face dv-back"><span>花</span></div></div><div class="dv-shadow"></div></div>').join('');
+            const hex = document.getElementById('dvHex');
+            hex.innerHTML = [5, 4, 3, 2, 1, 0].map(i => '<div class="dv-line-row"><span class="dv-yao-name" id="dvYaoName' + i + '"></span><div class="dv-line" id="dvLine' + i + '"></div><span class="dv-move-tag" id="dvMove' + i + '"></span></div>').join('');
+            document.getElementById('dvDots').innerHTML = [0, 1, 2, 3, 4, 5].map(i => '<span class="dv-dot" id="dvDot' + i + '"></span>').join('');
+        }
+        function dvDrawLine(i, yao) {
+            const line = document.getElementById('dvLine' + i);
+            line.innerHTML = yao.yang ? '<div class="dv-bar full"></div>' : '<div class="dv-bar half"></div><div class="dv-bar half"></div>';
+            requestAnimationFrame(() => line.classList.add('drawn'));
+            document.getElementById('dvYaoName' + i).textContent = dvYaoLabel(yao.yang, i);
+            const mv = document.getElementById('dvMove' + i);
+            if (yao.moving) { mv.textContent = yao.yang ? '老陽' : '老陰'; mv.classList.add('on'); }
+            document.getElementById('dvDot' + i).classList.add('on');
+        }
+        function dvAnimateCoins(faces, done) {
+            const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const wraps = document.querySelectorAll('#dvCoins .dv-coin-wrap');
+            let finished = 0;
+            faces.forEach((face, ci) => {
+                const wrap = wraps[ci]; if (!wrap) { if (++finished === 3) done(); return; }
+                const coin = wrap.querySelector('.dv-coin'); const shadow = wrap.querySelector('.dv-shadow');
+                const finalRot = (face === 2 ? 180 : 0);
+                if (reduced) { coin.style.transform = 'rotateX(' + finalRot + 'deg)'; if (++finished === 3) done(); return; }
+                const spin = 720 + 360 * Math.floor(Math.random() * 2) + finalRot;
+                const jx = (Math.random() * 12 - 6).toFixed(1), jz = (Math.random() * 16 - 8).toFixed(1);
+                const dur = 950, delay = ci * 100;
+                coin.animate([
+                    { transform: 'translate(0,0) rotateX(0deg) rotateZ(0deg)' },
+                    { transform: 'translate(' + jx + 'px,-88px) rotateX(' + (spin * 0.42) + 'deg) rotateZ(' + jz + 'deg)', offset: 0.34 },
+                    { transform: 'translate(' + jx + 'px,0) rotateX(' + spin + 'deg) rotateZ(' + jz + 'deg)', offset: 0.72 },
+                    { transform: 'translate(' + jx + 'px,-13px) rotateX(' + spin + 'deg) rotateZ(' + jz + 'deg)', offset: 0.84 },
+                    { transform: 'translate(' + jx + 'px,0) rotateX(' + spin + 'deg) rotateZ(' + jz + 'deg)' }
+                ], { duration: dur, delay: delay, easing: 'cubic-bezier(.25,.7,.35,1)', fill: 'forwards' });
+                shadow.animate([
+                    { transform: 'scale(1)', opacity: 0.55 },
+                    { transform: 'scale(.45)', opacity: 0.18, offset: 0.34 },
+                    { transform: 'scale(1)', opacity: 0.55, offset: 0.72 },
+                    { transform: 'scale(.8)', opacity: 0.4, offset: 0.84 },
+                    { transform: 'scale(1)', opacity: 0.55 }
+                ], { duration: dur, delay: delay, easing: 'cubic-bezier(.25,.7,.35,1)', fill: 'forwards' });
+                setTimeout(() => { dvClink(0); if ('vibrate' in navigator) navigator.vibrate(12); }, delay + dur * 0.72);
+                setTimeout(() => { if (++finished === 3) done(); }, delay + dur + 30);
+            });
+        }
+        function dvTossLine() {
+            if (_dv.tossing || _dv.done) return;
+            _dv.tossing = true;
+            const btn = document.getElementById('dvTossBtn'); btn.disabled = true; btn.style.opacity = '.55';
+            const i = _dv.yaos.length;
+            document.getElementById('dvRoundLabel').textContent = '第' + DV_NUM[i] + '爻・擲幣中';
+            const t = _dv.replaying ? _dv.replayYaos[i] : dvCoinToss();
+            const yao = { v: t.v, faces: t.faces, yang: (t.v === 7 || t.v === 9), moving: (t.v === 6 || t.v === 9) };
+            dvAnimateCoins(t.faces, () => {
+                _dv.yaos.push(yao);
+                dvDrawLine(i, yao);
+                _dv.tossing = false; btn.disabled = false; btn.style.opacity = '';
+                if (_dv.yaos.length >= 6) { dvFinish(); return; }
+                document.getElementById('dvRoundLabel').textContent = '第' + DV_NUM[_dv.yaos.length] + '爻・靜心擲';
+                btn.textContent = '擲第' + DV_NUM[_dv.yaos.length] + '爻';
+                if (_dv.replaying) setTimeout(dvTossLine, 420);
+            });
+        }
+        function dvFinish() {
+            _dv.done = true;
+            const todayKey = getTodayKey();
+            const found = dvFindGua(_dv.yaos);
+            if (!found) return;
+            if (!_dv.replaying) {
+                try {
+                    localStorage.setItem('dailyHexagram_' + todayKey, JSON.stringify({ yaos: _dv.yaos, ts: Date.now() }));
+                    let hist = JSON.parse(localStorage.getItem('time8_hexagram_history') || '[]');
+                    if (!hist.some(h => h.dateKey === todayKey)) { hist.unshift({ dateKey: todayKey, n: found.n, name: found.g[0] }); hist = hist.slice(0, 60); localStorage.setItem('time8_hexagram_history', JSON.stringify(hist)); }
+                } catch (e) {}
+            }
+            _dv.replaying = false;
+            if ('vibrate' in navigator) navigator.vibrate([30, 40, 30, 50]);
+            if (typeof playZenSingingBowl === 'function') playZenSingingBowl();
+            dvRenderResult(found);
+        }
+        function dvRenderResult(found) {
+            const g = found.g;
+            document.getElementById('dvCoins').style.display = 'none';
+            document.getElementById('dvTossBtn').style.display = 'none';
+            document.getElementById('dvDots').style.display = 'none';
+            document.getElementById('dvRoundLabel').textContent = '今日卦象';
+            const res = document.getElementById('dvResult'); res.classList.remove('hidden');
+            res.classList.remove('dv-reveal'); void res.offsetWidth; res.classList.add('dv-reveal');
+            document.getElementById('dvGuaName').textContent = '第' + found.n + '卦・' + g[0] + '卦';
+            document.getElementById('dvGuaSub').textContent = '上' + g[1] + '下' + g[2];
+            document.getElementById('dvGuaci').textContent = g[3];
+            document.getElementById('dvBaihua').textContent = g[4];
+            document.getElementById('dvQishi').textContent = '今日提醒：' + g[5];
+            const moving = _dv.yaos.map((y, i) => y.moving ? i : -1).filter(i => i >= 0);
+            const mvEl = document.getElementById('dvMoving');
+            if (moving.length) {
+                const zhiYaos = _dv.yaos.map(y => ({ yang: y.moving ? !y.yang : y.yang }));
+                const zhi = dvFindGua(zhiYaos);
+                mvEl.innerHTML = moving.map(i => '<div style="margin-top:6px;"><span style="color:#B8860B; font-weight:700;">變爻 ' + dvYaoLabel(_dv.yaos[i].yang, i) + '</span>：' + g[6][i] + '</div>').join('') + (zhi ? '<div style="margin-top:8px;">變爻之後，走向第' + zhi.n + '卦・' + zhi.g[0] + '卦——' + zhi.g[4] + '</div>' : '');
+            } else {
+                mvEl.textContent = '六爻安靜，無變爻——今日照本卦走，不必多想。';
+            }
+            const aiBtn = document.getElementById('dvAiBtn'); aiBtn.disabled = false; aiBtn.textContent = '請一筒解卦';
+            document.getElementById('dvAiText').textContent = '';
+        }
+        function dvReplay() {
+            _dv.replayYaos = _dv.yaos.slice();
+            _dv.yaos = []; _dv.done = false; _dv.replaying = true;
+            document.getElementById('dvResult').classList.add('hidden');
+            document.getElementById('dvCoins').style.display = '';
+            document.getElementById('dvTossBtn').style.display = '';
+            document.getElementById('dvDots').style.display = '';
+            dvBuildStage();
+            document.getElementById('dvRoundLabel').textContent = '重看今日擲幣';
+            const btn = document.getElementById('dvTossBtn'); btn.textContent = '擲錢幣'; btn.disabled = false; btn.style.opacity = '';
+            setTimeout(dvTossLine, 350);
+        }
+        function openDailyDivination() {
+            const modal = document.getElementById('divineModal'); if (!modal) return;
+            const todayKey = getTodayKey();
+            document.getElementById('dvDate').textContent = todayKey.slice(5).replace('-', '/');
+            _dv = { yaos: [], tossing: false, done: false, replaying: false };
+            dvBuildStage();
+            let stored = null;
+            try { stored = JSON.parse(localStorage.getItem('dailyHexagram_' + todayKey) || 'null'); } catch (e) {}
+            if (stored && stored.yaos && stored.yaos.length === 6) {
+                _dv.yaos = stored.yaos; _dv.done = true;
+                stored.yaos.forEach((y, i) => dvDrawLine(i, y));
+                const found = dvFindGua(_dv.yaos);
+                if (found) dvRenderResult(found);
+            } else {
+                document.getElementById('dvResult').classList.add('hidden');
+                document.getElementById('dvCoins').style.display = '';
+                document.getElementById('dvTossBtn').style.display = '';
+                document.getElementById('dvDots').style.display = '';
+                document.getElementById('dvRoundLabel').textContent = '靜心，想著今天';
+                const btn = document.getElementById('dvTossBtn'); btn.textContent = '擲錢幣'; btn.disabled = false; btn.style.opacity = '';
+            }
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeDivineModal() {
+            const modal = document.getElementById('divineModal'); if (modal) modal.classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+        function dvAskBuddy() {
+            const found = dvFindGua(_dv.yaos); if (!found) return;
+            const g = found.g;
+            const moving = _dv.yaos.map((y, i) => y.moving ? i : -1).filter(i => i >= 0);
+            const zhiYaos = _dv.yaos.map(y => ({ yang: y.moving ? !y.yang : y.yang }));
+            const zhi = moving.length ? dvFindGua(zhiYaos) : null;
+            const btn = document.getElementById('dvAiBtn'); const out = document.getElementById('dvAiText');
+            btn.disabled = true; btn.textContent = '一筒解卦中…'; out.textContent = '';
+            const prompt = '我是 TIME 8 的使用者，今天擲錢幣卜到第' + found.n + '卦「' + g[0] + '卦」，卦辭「' + g[3] + '」，白話「' + g[4] + '」' + (moving.length ? '，變爻是' + moving.map(i => dvYaoLabel(_dv.yaos[i].yang, i) + '「' + g[6][i] + '」').join('、') + (zhi ? '，之卦是第' + zhi.n + '卦「' + zhi.g[0] + '卦」' : '') : '，無變爻') + '。請用你平常的夥伴口吻，給我今日工作與生活提醒，150 字內，具體、白話、不要空話，不要重述卦辭。';
+            fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: prompt }] }) })
+                .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+                .then(d => { out.textContent = (d && typeof d.reply === 'string' && d.reply.trim()) ? d.reply.trim() : '一筒想了半天沒想出話，照上面的今日提醒走就好。'; })
+                .catch(() => { out.textContent = '一筒現在忙線，稍後再試。先照上面的今日提醒走。'; })
+                .finally(() => { btn.disabled = false; btn.textContent = '請一筒解卦'; });
+        }
+        /* 靈籤改由功德觸發：每天敲木魚滿 10 下跳出，一天一次 */
+        function dvUpdateSlipHint() {
+            const hint = document.getElementById('muyuSlipHint'); const btn = document.getElementById('muyuSlipBtn');
+            if (!hint) return;
+            const todayKey = getTodayKey();
+            const drawn = !!localStorage.getItem('dailyFortuneSlip_' + todayKey);
+            const knocks = (_muyuState && _muyuState.todayKnocks) || 0;
+            if (drawn) { hint.textContent = '🎋 今日靈籤已降臨'; if (btn) btn.classList.remove('hidden'); }
+            else { hint.textContent = '🎋 再敲 ' + Math.max(0, 10 - knocks) + ' 下，今日靈籤降臨（每日一次）'; if (btn) btn.classList.add('hidden'); }
+        }
+        function dvCheckSlipByKnocks() {
+            dvUpdateSlipHint();
+            const todayKey = getTodayKey();
+            if (((_muyuState && _muyuState.todayKnocks) || 0) >= 10 && !localStorage.getItem('dailyFortuneSlip_' + todayKey)) {
+                setTimeout(() => { closeMuyuModal(); autoDrawDailyFortuneSlip(); }, 700);
+            }
+        }
+        window.openDailyDivination = openDailyDivination;
+        window.closeDivineModal = closeDivineModal;
+        window.dvTossLine = dvTossLine;
+        window.dvReplay = dvReplay;
+        window.dvAskBuddy = dvAskBuddy;
+
+
         function playCrystalChime() {
             try {
                 // v2.12.64 改走共享 AudioContext＋resume 後再排音（原獨立 ctx 在 iOS 易被靜音開關／suspended 擋下）
@@ -14252,10 +14556,10 @@
             if (type === 'out') activeShiftKey = null;
             updateDisplay();
 
-            // --- 每日首度打卡上班 · 靈籤神諭自動降臨 ---
+            // --- 每日首度打卡上班 · 每日一卦（錢幣卜卦）---
             if (isFirstPunchInToday) {
                 setTimeout(() => {
-                    autoDrawDailyFortuneSlip();
+                    openDailyDivination();
                 }, 550);
                 /* v2.12.16：每日第一次打卡自動定位更新天氣（非同步，不擋打卡） */
                 try { autoLocateWeatherToday(); } catch (e) {}
@@ -15540,6 +15844,7 @@
                 closeSettings();
                 closeUserManual();
                 closeFortuneModal();
+                closeDivineModal();
                 closePetPreviewModal();
                 closeInstallGuide();
             }
