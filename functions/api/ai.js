@@ -305,14 +305,16 @@ async function callUpstream(apiKey, payload) {
         continue;
       }
       if (!upstream.ok) {
-        if (upstream.status === 429) { lastErr = { error: '現在問的人有點多，等一下再問。', status: 429 }; break; }
-        lastErr = { error: 'AI 暫時沒回應，請稍後再試', status: 502 };
+        let detail = '';
+        try { detail = (await upstream.text()).slice(0, 220); } catch {}
+        if (upstream.status === 429) { lastErr = { error: '現在問的人有點多，等一下再問。', status: 429, detail: model + ' ' + upstream.status + ' ' + detail }; break; }
+        lastErr = { error: 'AI 暫時沒回應，請稍後再試', status: 502, detail: model + ' ' + upstream.status + ' ' + detail };
         break;
       }
       let data = null;
       try { data = await upstream.json(); } catch { lastErr = { error: 'AI 暫時沒回應，請稍後再試', status: 502 }; break; } /* v2.12.68：上游回非 JSON 時換備援模型（舊版直接丟例外、整支代理 500） */
       const reply = data?.choices?.[0]?.message?.content?.trim();
-      if (!reply) { lastErr = { error: '有點問題，等吧！我去問我大哥榮德..', status: 502 }; break; }
+      if (!reply) { lastErr = { error: '有點問題，等吧！我去問我大哥榮德..', status: 502, detail: model + ' empty ' + JSON.stringify(data).slice(0, 220) }; break; }
       // v2.12.60：撞到 token 上限被截成半句時，同模型接一通續寫把話講完；續寫失敗就修尾巴，不給半句話
       if (data?.choices?.[0]?.finish_reason === 'length') {
         try {
@@ -369,7 +371,7 @@ export async function onRequestPost(context) {
     temperature: TEMPERATURE,
   });
   if (result.reply) return json({ reply: toTraditional(result.reply) });
-  return json({ error: result.error }, result.status);
+  return json({ error: result.error, detail: result.detail || '' }, result.status);
 }
 
 export async function onRequestOptions() {
