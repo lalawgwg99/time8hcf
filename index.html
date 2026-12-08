@@ -6476,7 +6476,7 @@
                     <div id="dvBaihua" style="font-size:15px; color:var(--label); line-height:1.75; margin-top:14px;"></div>
                     <div id="dvQishi" style="font-size:15px; font-weight:700; color:#B8860B; line-height:1.7; margin-top:12px; padding:12px 14px; background:rgba(199,154,46,.10); border-radius:12px;"></div>
                     <div id="dvMoving" style="font-size:13.5px; color:var(--label-secondary); line-height:1.75; margin-top:12px;"></div>
-                    <button type="button" id="dvAiBtn" onclick="dvAskBuddy()" class="active-scale" style="display:block; width:100%; margin-top:16px; padding:13px; border-radius:14px; border:0.5px solid var(--separator); background:var(--card); color:var(--label); font-size:14.5px; font-weight:700; cursor:pointer;">請一筒解卦</button>
+                    <button type="button" id="dvAiBtn" onclick="dvAskBuddy()" class="active-scale" style="display:block; width:100%; margin-top:16px; padding:13px; border-radius:14px; border:0.5px solid var(--separator); background:var(--card); color:var(--label); font-size:14.5px; font-weight:700; cursor:pointer;">請大神解卦</button>
                     <div id="dvAiText" style="font-size:14.5px; color:var(--label); line-height:1.8; margin-top:12px;"></div>
                     <div style="text-align:center; margin-top:16px;">
                         <a href="https://yiwen.taicalc.com" target="_blank" rel="noopener" style="font-size:14px; font-weight:700; color:var(--label); text-decoration:none;">想問更深？去易問看看 ↗</a>
@@ -14396,7 +14396,7 @@
             } else {
                 mvEl.textContent = '六爻安靜，無變爻——今日照本卦走，不必多想。';
             }
-            const aiBtn = document.getElementById('dvAiBtn'); aiBtn.disabled = false; aiBtn.textContent = '請一筒解卦';
+            const aiBtn = document.getElementById('dvAiBtn'); aiBtn.disabled = false; aiBtn.textContent = '請大神解卦';
             document.getElementById('dvAiText').textContent = '';
         }
         function dvReplay() {
@@ -14448,13 +14448,13 @@
             const zhiYaos = _dv.yaos.map(y => ({ yang: y.moving ? !y.yang : y.yang }));
             const zhi = moving.length ? dvFindGua(zhiYaos) : null;
             const btn = document.getElementById('dvAiBtn'); const out = document.getElementById('dvAiText');
-            btn.disabled = true; btn.textContent = '一筒解卦中…'; out.textContent = '';
-            const prompt = '我是 TIME 8 的使用者，今天擲錢幣卜到第' + found.n + '卦「' + g[0] + '卦」，卦辭「' + g[3] + '」，白話「' + g[4] + '」' + (moving.length ? '，變爻是' + moving.map(i => dvYaoLabel(_dv.yaos[i].yang, i) + '「' + g[6][i] + '」').join('、') + (zhi ? '，之卦是第' + zhi.n + '卦「' + zhi.g[0] + '卦」' : '') : '，無變爻') + '。請用你平常的夥伴口吻，給我今日工作與生活提醒，150 字內，具體、白話、不要空話，不要重述卦辭。只談時間管理、情緒調節、休息與人際分寸；不要給具體業務決策建議（例如提加薪、換工作、針對某位同事），不要斷言吉凶或預測結果。';
+            btn.disabled = true; btn.textContent = '大神解卦中…'; out.textContent = '';
+            const prompt = '我是 TIME 8 的使用者，今天擲錢幣卜到第' + found.n + '卦「' + g[0] + '卦」，卦辭「' + g[3] + '」，白話「' + g[4] + '」' + (moving.length ? '，變爻是' + moving.map(i => dvYaoLabel(_dv.yaos[i].yang, i) + '「' + g[6][i] + '」').join('、') + (zhi ? '，之卦是第' + zhi.n + '卦「' + zhi.g[0] + '卦」' : '') : '，無變爻') + '。請以大神的口吻（幽默接地氣、先嘴兩句再給建議），給我今日工作與生活提醒，150 字內，具體、白話、不要空話，不要重述卦辭。只談時間管理、情緒調節、休息與人際分寸；不要給具體業務決策建議（例如提加薪、換工作、針對某位同事），不要斷言吉凶或預測結果。';
             fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: prompt }] }) })
                 .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
-                .then(d => { out.textContent = (d && typeof d.reply === 'string' && d.reply.trim()) ? d.reply.trim() : '一筒想了半天沒想出話，照上面的今日提醒走就好。'; })
-                .catch(() => { out.textContent = '一筒現在忙線，稍後再試。先照上面的今日提醒走。'; })
-                .finally(() => { btn.disabled = false; btn.textContent = '請一筒解卦'; });
+                .then(d => { out.textContent = (d && typeof d.reply === 'string' && d.reply.trim()) ? d.reply.trim() : '大神想了半天沒想出話，照上面的今日提醒走就好。'; })
+                .catch(() => { out.textContent = '大神現在忙線，稍後再試。先照上面的今日提醒走。'; })
+                .finally(() => { btn.disabled = false; btn.textContent = '請大神解卦'; });
         }
         /* 靈籤改由功德觸發：每天敲木魚滿 10 下跳出，一天一次 */
         function dvUpdateSlipHint() {
