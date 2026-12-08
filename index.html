@@ -1066,7 +1066,7 @@
         .dv-coin-move { width: 66px; height: 66px; position: relative; }
         .dv-coin { width: 66px; height: 66px; position: relative; }
         .dv-face { position: absolute; inset: 0; }
-        .dv-face-back { transform: rotateX(180deg); visibility: hidden; }
+        .dv-face-back { display: none; }
         .dv-face svg { display: block; }
         .dv-shine { position: absolute; top: 0; left: 0; width: 30px; height: 66px; border-radius: 50%; pointer-events: none; opacity: 0; background: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.85) 50%, rgba(255,255,255,0) 100%); will-change: transform, opacity; }
         .dv-hex.glow .dv-bar { box-shadow: 0 0 14px rgba(199,154,46,.60); }
@@ -14277,17 +14277,10 @@
             const u = 1 - t;
             return 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t;
         }
-        /* v5：rAF 逐幀驅動（不用 WAAPI，避開 iOS WAAPI 中間幀問題）＋ HTMLAudio 碰撞聲備援 */
-        function dvEaseSeg(p, keys) {
-            for (let s = 0; s < keys.length - 1; s++) {
-                const a = keys[s], b = keys[s + 1];
-                if (p <= b.off || s === keys.length - 2) {
-                    const local = b.off === a.off ? 1 : Math.min(1, Math.max(0, (p - a.off) / (b.off - a.off)));
-                    return a.v + (b.v - a.v) * dvBezierY(local);
-                }
-            }
-            return keys[keys.length - 1].v;
-        }
+        /* v6：純 2D 翻幣（Gemini 諮詢結論：iOS 對 inline SVG 的 3D transform 會壓平/不重繪，改 scaleY 模擬翻滾） */
+        let _dvAudioPool = null, _dvPoolIdx = 0, _dvLastPlay = '—';
+        const _dvErrs = [];
+        window.addEventListener('error', (e) => { _dvErrs.push((e.message || 'error').slice(0, 90)); if (_dvErrs.length > 3) _dvErrs.shift(); });
         let _dvClinkUrl = null;
         function dvMakeClinkUrl() {
             if (_dvClinkUrl) return Promise.resolve(_dvClinkUrl);
@@ -14326,83 +14319,165 @@
                 }).catch(() => null);
             } catch (e) { return Promise.resolve(null); }
         }
-        function dvPlayClink(grand) {
+        function dvUnlockAudio() {
+            try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+            wakeUpAllAudioContexts();
             dvMakeClinkUrl().then(url => {
-                if (url) {
-                    try {
-                        const a = new Audio(url);
-                        a.playbackRate = 0.94 + Math.random() * 0.12;
-                        a.volume = grand ? 1 : 0.9;
-                        const p = a.play(); if (p && p.catch) p.catch(() => dvClinkAt(0, grand));
-                        return;
-                    } catch (e) {}
+                if (!url) return;
+                if (!_dvAudioPool) {
+                    _dvAudioPool = [0, 1, 2].map(() => { const a = new Audio(url); a.preload = 'auto'; return a; });
                 }
-                dvClinkAt(0, grand);
+                _dvAudioPool.forEach(a => {
+                    try { a.muted = true; const p = a.play(); if (p && p.then) p.then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); } catch (e) {}
+                });
             });
+        }
+        function dvPlayClink2(grand) {
+            const playPool = () => {
+                if (!_dvAudioPool) return false;
+                const a = _dvAudioPool[_dvPoolIdx++ % _dvAudioPool.length];
+                try {
+                    a.currentTime = 0;
+                    a.playbackRate = grand ? 0.92 : (0.95 + Math.random() * 0.1);
+                    const p = a.play();
+                    if (p && p.then) p.then(() => { _dvLastPlay = 'pool ok'; }).catch(err => { _dvLastPlay = 'pool reject: ' + (err && err.name || err); dvClinkAt(0, grand); });
+                    return true;
+                } catch (e) { _dvLastPlay = 'pool throw'; return false; }
+            };
+            if (!playPool()) { _dvLastPlay = 'webaudio fallback'; dvClinkAt(0, grand); }
         }
         function dvAnimateCoins2(faces, grand, done) {
             const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const wraps = document.querySelectorAll('#dvCoins .dv-coin-wrap');
-            dvMakeClinkUrl();
+            dvUnlockAudio();
             let finished = 0;
             faces.forEach((face, ci) => {
                 const wrap = wraps[ci]; if (!wrap) { if (++finished === 3) done(); return; }
-                const move = wrap.querySelector('.dv-coin-move');
                 const coin = wrap.querySelector('.dv-coin');
                 const front = wrap.querySelector('.dv-face-front');
                 const back = wrap.querySelector('.dv-face-back');
                 const shadow = wrap.querySelector('.dv-shadow');
                 const shine = wrap.querySelector('.dv-shine');
-                const finalRot = (face === 2 ? 180 : 0);
-                const setFaceVis = (ang) => {
-                    const frontUp = Math.cos(ang * Math.PI / 180) > 0;
-                    if (front) front.style.visibility = frontUp ? 'visible' : 'hidden';
-                    if (back) back.style.visibility = frontUp ? 'hidden' : 'visible';
+                const showFace = (isFront) => {
+                    if (front) front.style.display = isFront ? 'block' : 'none';
+                    if (back) back.style.display = isFront ? 'none' : 'block';
                 };
-                const base = parseFloat(coin.dataset.rot || '0') || 0;
-                if (reduced) { coin.style.transform = 'rotateX(' + finalRot + 'deg)'; coin.dataset.rot = finalRot; setFaceVis(finalRot); if (++finished === 3) done(); return; }
-                const spins = 720 + 360 * Math.floor(Math.random() * 2);
-                const delta = ((finalRot - base) % 360 + 360) % 360;
-                const target = base + spins + delta;
-                coin.dataset.rot = target % 360;
-                const jx = Math.random() * 16 - 8, jz = Math.random() * 24 - 12;
+                if (reduced) { coin.style.transform = 'none'; showFace(face !== 2); if (++finished === 3) done(); return; }
                 const fastMode = _dv && _dv.fast;
-                const height = fastMode ? 70 : (grand ? 156 : 132);
-                const dur = fastMode ? 420 : (grand ? 1250 : 1100), delay = ci * (fastMode ? 45 : 120);
-                const mid = base + (target - base) * 0.38;
-                const spinKeys = [{ v: base, off: 0 }, { v: mid, off: 0.34 }, { v: target, off: 0.64 }, { v: target, off: 1 }];
-                const yKeys = [{ v: 20, off: 0 }, { v: -height, off: 0.34 }, { v: 0, off: 0.64 }, { v: -18, off: 0.76 }, { v: 0, off: 0.85 }, { v: -6, off: 0.92 }, { v: 0, off: 1 }];
-                const sxKeys = [{ v: 0.86, off: 0 }, { v: 1.02, off: 0.34 }, { v: 1.05, off: 0.64 }, { v: 1, off: 0.76 }, { v: 1.02, off: 0.85 }, { v: 1, off: 1 }];
-                const syKeys = [{ v: 0.86, off: 0 }, { v: 1.02, off: 0.34 }, { v: 0.93, off: 0.64 }, { v: 1, off: 0.76 }, { v: 0.97, off: 0.85 }, { v: 1, off: 1 }];
-                const zKeys = [{ v: 0, off: 0 }, { v: jz, off: 0.34 }, { v: jz, off: 0.64 }, { v: jz * 0.6, off: 0.76 }, { v: jz * 0.35, off: 0.85 }, { v: jz * 0.15, off: 0.92 }, { v: jz * 0.05, off: 1 }];
-                const shKeys = [{ v: 0.8, off: 0 }, { v: 0.34, off: 0.34 }, { v: 1.08, off: 0.64 }, { v: 0.84, off: 0.76 }, { v: 1, off: 1 }];
-                const soKeys = [{ v: 0.4, off: 0 }, { v: 0.12, off: 0.34 }, { v: 0.62, off: 0.64 }, { v: 0.44, off: 0.76 }, { v: 0.55, off: 1 }];
-                const tStart = performance.now() + delay;
-                let clinked = false;
+                const H = fastMode ? 70 : (grand ? 156 : 132);
+                const dur = fastMode ? 420 : (grand ? 1250 : 1100);
+                const delay = ci * (fastMode ? 45 : 120);
+                const halfTurns = (face === 2 ? 9 : 8) + 2 * Math.floor(Math.random() * 2);
+                const totalTheta = halfTurns * Math.PI;
+                const jx = Math.random() * 16 - 8, jz = Math.random() * 24 - 12;
+                const t0 = performance.now() + delay;
+                let bounced = false, bounced2 = false;
                 const frame = () => {
                     const now = performance.now();
-                    if (now < tStart) { requestAnimationFrame(frame); return; }
-                    const p = Math.min(1, (now - tStart) / dur);
-                    const ang = dvEaseSeg(p, spinKeys);
-                    coin.style.transform = 'rotateX(' + ang.toFixed(1) + 'deg)';
-                    setFaceVis(ang);
-                    move.style.transform = 'translate(' + jx.toFixed(1) + 'px,' + dvEaseSeg(p, yKeys).toFixed(1) + 'px) scale(' + dvEaseSeg(p, sxKeys).toFixed(3) + ',' + dvEaseSeg(p, syKeys).toFixed(3) + ') rotateZ(' + dvEaseSeg(p, zKeys).toFixed(1) + 'deg)';
-                    if (shadow) { shadow.style.transform = 'scale(' + dvEaseSeg(p, shKeys).toFixed(3) + ')'; shadow.style.opacity = dvEaseSeg(p, soKeys).toFixed(3); }
+                    if (now < t0) { requestAnimationFrame(frame); return; }
+                    const p = Math.min(1, (now - t0) / dur);
+                    let y;
+                    if (p < 0.72) y = H * Math.sin(Math.PI * p / 0.72);
+                    else if (p < 0.90) y = H * 0.18 * Math.sin(Math.PI * (p - 0.72) / 0.18);
+                    else y = H * 0.06 * Math.sin(Math.PI * (p - 0.90) / 0.10);
+                    const sp = Math.min(1, p / 0.72);
+                    const theta = totalTheta * (1 - Math.pow(1 - sp, 3));
+                    const cosT = Math.cos(theta);
+                    const sy = Math.max(0.06, Math.abs(cosT));
+                    showFace(cosT >= 0);
+                    let z = jz * sp;
+                    if (p >= 0.72) z += jz * 0.5 * Math.exp(-(p - 0.72) * 9) * Math.sin((p - 0.72) * 42);
+                    coin.style.transform = 'translate3d(' + jx.toFixed(1) + 'px,' + (-y).toFixed(1) + 'px,0) rotate(' + z.toFixed(1) + 'deg) scaleY(' + sy.toFixed(3) + ')';
+                    if (shadow) {
+                        const hf = y / H;
+                        shadow.style.transform = 'scale(' + (1.05 - hf * 0.65).toFixed(3) + ')';
+                        shadow.style.opacity = (0.55 - hf * 0.4).toFixed(3);
+                    }
                     if (shine) {
-                        if (p > 0.62 && p < 0.95) { const sp = (p - 0.62) / 0.33; shine.style.transform = 'translateX(' + (-140 + sp * 300).toFixed(0) + '%) rotate(18deg)'; shine.style.opacity = (Math.sin(sp * Math.PI) * 0.9).toFixed(3); }
+                        if (p > 0.70 && p < 0.95) { const s2 = (p - 0.70) / 0.25; shine.style.transform = 'translateX(' + (-140 + s2 * 300).toFixed(0) + '%) rotate(18deg)'; shine.style.opacity = (Math.sin(s2 * Math.PI) * 0.9).toFixed(3); }
                         else shine.style.opacity = '0';
                     }
-                    if (!clinked && p >= 0.64) { clinked = true; dvPlayClink(grand); if ('vibrate' in navigator) navigator.vibrate(grand ? [16, 30, 16] : 12); }
+                    if (!bounced && p >= 0.72) { bounced = true; dvPlayClink2(grand); if ('vibrate' in navigator) navigator.vibrate(grand ? [16, 30, 16] : 12); }
+                    if (!bounced2 && p >= 0.90) { bounced2 = true; dvPlayClink2(false); }
                     if (p < 1) requestAnimationFrame(frame);
                     else {
-                        coin.style.transform = 'rotateX(' + target + 'deg)';
-                        setFaceVis(finalRot);
-                        move.style.transform = 'translate(' + jx.toFixed(1) + 'px,0) rotateZ(' + (jz * 0.05).toFixed(1) + 'deg)';
+                        coin.style.transform = 'translate3d(' + jx.toFixed(1) + 'px,0,0) rotate(' + (jz * 0.4).toFixed(1) + 'deg)';
+                        showFace(face !== 2);
                         if (++finished === 3) done();
                     }
                 };
                 requestAnimationFrame(frame);
             });
+        }
+        /* 真機診斷面板：?debug=1 或長按「☰ 每日一卦」標題開啟 */
+        let _dvDbgTimer = null, _dvDbgFrames = 0, _dvDbgFps = 0;
+        function dvDebugText() {
+            const coin = document.querySelector('#dvCoins .dv-coin');
+            let rect = '—', ctf = '—', flat = '—';
+            if (coin) {
+                const r = coin.getBoundingClientRect();
+                rect = 'h=' + r.height.toFixed(1) + ' w=' + r.width.toFixed(1);
+                ctf = getComputedStyle(coin).transform;
+                const bad = [];
+                let el = coin.parentElement;
+                while (el && el !== document.body) {
+                    const cs = getComputedStyle(el);
+                    if (cs.overflow === 'hidden' || parseFloat(cs.opacity) < 1 || cs.filter !== 'none' || cs.backdropFilter !== 'none' || cs.clipPath !== 'none' || (cs.contain || '').includes('paint')) bad.push((el.id || el.className || el.tagName) + '');
+                    el = el.parentElement;
+                }
+                flat = bad.length ? bad.join(', ') : 'none';
+            }
+            let ctxInfo = '—';
+            try { const c = getSharedAudioCtx(); ctxInfo = c.state + ' t=' + c.currentTime.toFixed(2); } catch (e) { ctxInfo = 'err'; }
+            let asType = 'n/a';
+            try { asType = navigator.audioSession ? navigator.audioSession.type : 'unsupported'; } catch (e) {}
+            return [
+                'TIME8 dv-debug v6',
+                'standalone: ' + (!!navigator.standalone || window.matchMedia('(display-mode: standalone)').matches),
+                'dpr: ' + window.devicePixelRatio + '  reducedMotion: ' + (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches),
+                'rAF fps: ' + _dvDbgFps,
+                'coin rect: ' + rect,
+                'computed transform: ' + ctf,
+                'flatten ancestors: ' + flat,
+                'audioSession: ' + asType,
+                'ctx: ' + ctxInfo,
+                'last play: ' + _dvLastPlay,
+                'errors: ' + (_dvErrs.join(' | ') || 'none')
+            ].join('\n');
+        }
+        function dvToggleDebug(force) {
+            let panel = document.getElementById('dvDebugPanel');
+            if (!panel) {
+                panel = document.createElement('pre');
+                panel.id = 'dvDebugPanel';
+                panel.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:rgba(0,0,0,.88);color:#7CFC9A;font-size:11px;line-height:1.5;padding:10px 12px;border-radius:10px;white-space:pre-wrap;word-break:break-all;max-height:46vh;overflow:auto;margin:0;';
+                document.body.appendChild(panel);
+            }
+            const show = force !== undefined ? force : panel.style.display === 'none' || !panel.style.display;
+            panel.style.display = show ? 'block' : 'none';
+            if (show) {
+                _dvDbgFrames = 0;
+                const tStart = performance.now();
+                const count = () => { _dvDbgFrames++; if (performance.now() - tStart < 1000) requestAnimationFrame(count); else _dvDbgFps = _dvDbgFrames; };
+                requestAnimationFrame(count);
+                panel.textContent = dvDebugText();
+                if (_dvDbgTimer) clearInterval(_dvDbgTimer);
+                _dvDbgTimer = setInterval(() => { panel.textContent = dvDebugText(); }, 500);
+            } else if (_dvDbgTimer) { clearInterval(_dvDbgTimer); _dvDbgTimer = null; }
+        }
+        function dvInitDebugHooks() {
+            if (/[?&]debug=1/.test(location.search)) dvToggleDebug(true);
+            const title = document.querySelector('#divineModal span');
+            if (title && !title._dvDbgHook) {
+                title._dvDbgHook = true;
+                let timer = null;
+                const start = () => { timer = setTimeout(() => dvToggleDebug(), 800); };
+                const stop = () => { if (timer) clearTimeout(timer); };
+                title.addEventListener('touchstart', start, { passive: true });
+                title.addEventListener('touchend', stop);
+                title.addEventListener('mousedown', start);
+                title.addEventListener('mouseup', stop);
+            }
         }
         function dvBuildStage() {
             const coins = document.getElementById('dvCoins');
@@ -14503,6 +14578,7 @@
             setTimeout(dvTossLine, 350);
         }
         function openDailyDivination() {
+            dvInitDebugHooks();
             const modal = document.getElementById('divineModal'); if (!modal) return;
             const todayKey = getTodayKey();
             document.getElementById('dvDate').textContent = todayKey.slice(5).replace('-', '/');
