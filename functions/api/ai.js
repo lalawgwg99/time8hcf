@@ -120,6 +120,7 @@ const SIMP2TRAD = {
   败: '敗', 训: '訓', 彻: '徹', 径: '徑', 惩: '懲', 违: '違', 择: '擇', 奋: '奮', 胜: '勝', 尔: '爾',
   冲: '衝', 潜: '潛', 钓: '釣', 获: '獲', 损: '損', 毁: '毀', 灭: '滅', 杀: '殺', 势: '勢', 趋: '趨',
   误: '誤', 绑: '綁', 战: '戰',
+  鹏: '鵬', 满: '滿', 锦: '錦', // v2.12.86：祝福語自測補字（鹏程万里／金玉满堂／前程似锦舊版漏轉）
   发: '發', 后: '後',
 };
 const SIMP_RE = new RegExp('[' + Object.keys(SIMP2TRAD).join('') + ']', 'g');
@@ -199,7 +200,8 @@ export function toTraditional(s) {
     .replace(/冲洗|冲水|冲泡|冲茶|冲咖啡|冲澡|冲凉/g, (m) => '沖' + m.slice(1))
     .replace(/行事历/g, '行事曆').replace(/年历/g, '年曆')
     .replace(/康复/g, '康復').replace(/复健/g, '復健')
-    .replace(/外卖/g, '外送').replace(/充值/g, '儲值');
+    .replace(/外卖/g, '外送').replace(/充值/g, '儲值')
+    .replace(/糊涂/g, '糊塗').replace(/年年有余/g, '年年有餘'); // v2.12.86：糊涂的涂是塗、年年有余的余是餘（姓氏余不動，只護短語）
   out = out.replace(SIMP_RE, (ch) => SIMP2TRAD[ch] || ch);
   // 鈕扣：纽預設轉紐（紐約／樞紐），只有鈕扣是鈕，轉完再修回
   out = out.replace(/紐扣/g, '鈕扣');
@@ -262,6 +264,21 @@ export function stitchReply(first, second) {
   if (!b) return a;
   return a + b;
 }
+// v2.12.86：Workers AI 回覆收尾（舊版直接套 trimToSentence：回覆以 emoji 結尾會被加「…」、最後一個句號在 50% 後就把後半句砍掉——主力模型天天中招，答案句被砍）
+// 規則：以句尾標點／引號／emoji 結尾＝講完了，原樣保留；只有尾巴明顯是半句碎片（最後一個句尾標點在 60% 後）才修到句尾；其餘原樣保留不加省略號
+export function finishReply(s) {
+  const text = (s || '').trimEnd();
+  if (!text) return text;
+  const tail = text.slice(-1);
+  if ('。！？…」』）)】》〉~～'.indexOf(tail) !== -1) return text;
+  if (/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]\uFE0F?$/u.test(text)) return text; // emoji 結尾＝完整回覆（靈魂要求用 emoji 表情）
+  let last = -1;
+  for (let i = 0; i < text.length; i++) {
+    if ('。！？…'.indexOf(text[i]) !== -1) last = i;
+  }
+  if (last >= 0 && last + 1 >= text.length * 0.6) return text.slice(0, last + 1);
+  return text;
+}
 export function trimToSentence(s) {
   const text = (s || '').trimEnd();
   let last = -1;
@@ -297,7 +314,11 @@ async function callWorkersAI(ai, payload) {
     });
     const out = await Promise.race([run, sleep(25000).then(() => { throw new Error('cf timeout'); })]);
     const text = (typeof out?.response === 'string' ? out.response : out?.choices?.[0]?.message?.content || '').trim();
-    if (text) return { reply: trimToSentence(text) };
+    if (text) {
+      // v2.12.86：整段英文（無中文）視為模型跑偏，退 OpenRouter 備援（靈魂要求台灣繁體中文；萃取回 NONE 是短字串、不受影響）
+      if (text.length > 30 && !/[\u3400-\u9FFF]/.test(text)) return { error: 'cf non-chinese', detail: CF_MODEL + ' non-chinese reply' };
+      return { reply: finishReply(text) };
+    }
     return { error: 'cf empty', detail: CF_MODEL + ' empty ' + JSON.stringify(out).slice(0, 160) };
   } catch (e) {
     return { error: 'cf failed', detail: CF_MODEL + ' ' + String(e && e.message || e).slice(0, 160) };

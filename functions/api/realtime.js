@@ -522,7 +522,7 @@ export async function onRequestGet(context) {
     if (kind === 'twindex') {
       return json(await fetchTwindex());
     }
-    const city = (url.searchParams.get('city') || '高雄').trim().replace(/臺/g, '台'); // v2.12.44：臺北／臺東也認得
+    const city = (url.searchParams.get('city') || '高雄').trim().replace(/臺/g, '台').replace(/(市|縣)$/, ''); // v2.12.44：臺北／臺東也認得；v2.12.86：台北市／嘉義縣這種帶後綴的也認得（舊版查不到默默回高雄）
     const name = CITIES[city] ? city : (CITY_ALIASES[city] || '高雄'); // v2.12.57：行政區先對到縣市
     const body = await fetchWeather(name);
     return json(body);
