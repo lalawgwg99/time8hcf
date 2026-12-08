@@ -14539,7 +14539,7 @@
             const zhi = moving.length ? dvFindGua(zhiYaos) : null;
             const btn = document.getElementById('dvAiBtn'); const out = document.getElementById('dvAiText');
             btn.disabled = true; btn.textContent = '大神解卦中…'; out.textContent = '';
-            const prompt = '我是 TIME 8 的使用者，今天擲錢幣卜到第' + found.n + '卦「' + g[0] + '卦」，卦辭「' + g[3] + '」，白話「' + g[4] + '」' + (moving.length ? '，變爻是' + moving.map(i => dvYaoLabel(_dv.yaos[i].yang, i) + '「' + g[6][i] + '」').join('、') + (zhi ? '，之卦是第' + zhi.n + '卦「' + zhi.g[0] + '卦」' : '') : '，無變爻') + '。請以大神的口吻（幽默接地氣、先嘴兩句再給建議），給我今日工作與生活提醒，150 字內，具體、白話、不要空話，不要重述卦辭。只談時間管理、情緒調節、休息與人際分寸；不要給具體業務決策建議（例如提加薪、換工作、針對某位同事），不要斷言吉凶或預測結果。';
+            const prompt = '我是 TIME 8 的使用者，今天擲錢幣卜到第' + found.n + '卦「' + g[0] + '卦」，卦辭「' + g[3] + '」，白話「' + g[4] + '」' + (moving.length ? '，變爻是' + moving.map(i => dvYaoLabel(_dv.yaos[i].yang, i) + '「' + g[6][i] + '」').join('、') + (zhi ? '，之卦是第' + zhi.n + '卦「' + zhi.g[0] + '卦」' : '') : '，無變爻') + '。請完全放下平日的戲謔口吻，以一位得道老師的身分回覆：沉穩、溫厚、洞察人心，讓人讀了信服、安定。寫法：先用一句話點出這個卦象映照出我今天的心理狀態（例如期待、焦慮、疲憊、猶豫），讓我感到被理解；再從心理學角度給我一到兩個具體、可立刻做的調整（情緒調節、注意力安排、與人相處的分寸、休息節奏），講清為什麼這樣做對心境有幫助；最後用一句溫和而有力量的話收尾，給我今天一個小小的行動。語氣莊重親切，不調侃、不嘴人、不說戲謔話，不用網路流行語。250 字內，具體、白話、不要空話，不要重述卦辭。只談時間管理、情緒調節、休息與人際分寸；不要給具體業務決策建議（例如提加薪、換工作、針對某位同事），不要斷言吉凶或預測結果。';
             const askOnce = () => fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: prompt }] }) })
                 .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
                 .then(d => (d && typeof d.reply === 'string' && d.reply.trim()) ? d.reply.trim() : '');
