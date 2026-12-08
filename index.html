@@ -1063,13 +1063,14 @@
         /* v2.12.72 每日一卦（錢幣卜卦，取代靈籤） */
         .dv-coins { display: flex; gap: 22px; justify-content: center; padding: 46px 0 6px; perspective: 560px; }
         .dv-coin-wrap { position: relative; width: 66px; height: 86px; }
-        .dv-coin { width: 66px; height: 66px; position: relative; transform-style: preserve-3d; -webkit-transform-style: preserve-3d; will-change: transform; }
-        .dv-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .dv-coin-move { width: 66px; height: 66px; position: relative; }
+        .dv-coin { width: 66px; height: 66px; position: relative; }
+        .dv-face { position: absolute; inset: 0; }
+        .dv-face-back { transform: rotateX(180deg); visibility: hidden; }
         .dv-face svg { display: block; }
         .dv-shine { position: absolute; top: 0; left: 0; width: 30px; height: 66px; border-radius: 50%; pointer-events: none; opacity: 0; background: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.85) 50%, rgba(255,255,255,0) 100%); will-change: transform, opacity; }
         .dv-hex.glow .dv-bar { box-shadow: 0 0 14px rgba(199,154,46,.60); }
         .dv-bar { transition: transform .45s cubic-bezier(.2,.8,.3,1), box-shadow .8s ease; }
-        .dv-back { transform: rotateX(180deg); }
         .dv-shadow { position: absolute; left: 6px; right: 6px; bottom: 2px; height: 10px; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(0,0,0,.30) 0%, rgba(0,0,0,0) 70%); will-change: transform, opacity; }
         .dv-hex { display: flex; flex-direction: column; gap: 7px; align-items: center; margin: 14px 0 4px; min-height: 168px; justify-content: flex-end; }
         .dv-line-row { display: flex; align-items: center; gap: 10px; height: 20px; }
@@ -14262,6 +14263,20 @@
                 strike(t + 0.05, 0.45);
             } catch (e) {}
         }
+        function dvBezierY(x) {
+            // cubic-bezier(.25,.7,.35,1) solver: given x progress, return y progress
+            const x1 = 0.25, y1 = 0.7, x2 = 0.35, y2 = 1;
+            let lo = 0, hi = 1, t = x;
+            for (let i = 0; i < 24; i++) {
+                const u = 1 - t;
+                const cx = 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t;
+                if (Math.abs(cx - x) < 0.0005) break;
+                if (cx < x) lo = t; else hi = t;
+                t = (lo + hi) / 2;
+            }
+            const u = 1 - t;
+            return 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t;
+        }
         function dvAnimateCoins2(faces, grand, done) {
             const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const wraps = document.querySelectorAll('#dvCoins .dv-coin-wrap');
@@ -14269,28 +14284,43 @@
             let finished = 0;
             faces.forEach((face, ci) => {
                 const wrap = wraps[ci]; if (!wrap) { if (++finished === 3) done(); return; }
-                const coin = wrap.querySelector('.dv-coin'); const shadow = wrap.querySelector('.dv-shadow');
+                const move = wrap.querySelector('.dv-coin-move');
+                const coin = wrap.querySelector('.dv-coin');
+                const front = wrap.querySelector('.dv-face-front');
+                const back = wrap.querySelector('.dv-face-back');
+                const shadow = wrap.querySelector('.dv-shadow');
                 const finalRot = (face === 2 ? 180 : 0);
+                const setFaceVis = (ang) => {
+                    const frontUp = Math.cos(ang * Math.PI / 180) > 0;
+                    if (front) front.style.visibility = frontUp ? 'visible' : 'hidden';
+                    if (back) back.style.visibility = frontUp ? 'hidden' : 'visible';
+                };
                 const base = parseFloat(coin.dataset.rot || '0') || 0;
-                if (reduced) { coin.style.transform = 'rotateX(' + finalRot + 'deg)'; coin.dataset.rot = finalRot; if (++finished === 3) done(); return; }
+                if (reduced) { coin.style.transform = 'rotateX(' + finalRot + 'deg)'; coin.dataset.rot = finalRot; setFaceVis(finalRot); if (++finished === 3) done(); return; }
                 const spins = 720 + 360 * Math.floor(Math.random() * 2);
                 const delta = ((finalRot - base) % 360 + 360) % 360;
                 const target = base + spins + delta;
                 coin.dataset.rot = target % 360;
-                const spinY = (Math.random() * 160 - 80).toFixed(0);
                 const jx = (Math.random() * 16 - 8).toFixed(1), jz = (Math.random() * 24 - 12).toFixed(1);
                 const fastMode = _dv && _dv.fast;
                 const height = fastMode ? 70 : (grand ? 156 : 132);
                 const dur = fastMode ? 420 : (grand ? 1250 : 1100), delay = ci * (fastMode ? 45 : 120);
                 const mid = base + (target - base) * 0.38;
-                coin.animate([
-                    { transform: 'translate(0,20px) scale(.86) rotateX(' + base + 'deg) rotateY(0deg) rotateZ(0deg)', opacity: 0.75 },
-                    { transform: 'translate(' + jx + 'px,-' + height + 'px) scale(1.02) rotateX(' + mid + 'deg) rotateY(' + spinY + 'deg) rotateZ(' + jz + 'deg)', opacity: 1, offset: 0.34 },
-                    { transform: 'translate(' + jx + 'px,0) scale(1.05,.93) rotateX(' + target + 'deg) rotateY(0deg) rotateZ(' + jz + 'deg)', offset: 0.64 },
-                    { transform: 'translate(' + jx + 'px,-18px) scale(1,1) rotateX(' + target + 'deg) rotateZ(' + (jz * 0.6) + 'deg)', offset: 0.76 },
-                    { transform: 'translate(' + jx + 'px,0) scale(1.02,.97) rotateX(' + target + 'deg) rotateZ(' + (jz * 0.35) + 'deg)', offset: 0.85 },
-                    { transform: 'translate(' + jx + 'px,-6px) rotateX(' + target + 'deg) rotateZ(' + (jz * 0.15) + 'deg)', offset: 0.92 },
-                    { transform: 'translate(' + jx + 'px,0) rotateX(' + target + 'deg) rotateZ(' + (jz * 0.05) + 'deg)' }
+                const spinKeys = [
+                    { ang: base, off: 0 },
+                    { ang: mid, off: 0.34 },
+                    { ang: target, off: 0.64 },
+                    { ang: target, off: 1 }
+                ];
+                const spinAnim = coin.animate(spinKeys.map(k => ({ transform: 'rotateX(' + k.ang + 'deg)', offset: k.off })), { duration: dur, delay: delay, easing: 'cubic-bezier(.25,.7,.35,1)', fill: 'forwards' });
+                move.animate([
+                    { transform: 'translate(0,20px) scale(.86) rotateZ(0deg)' },
+                    { transform: 'translate(' + jx + 'px,-' + height + 'px) scale(1.02) rotateZ(' + jz + 'deg)', offset: 0.34 },
+                    { transform: 'translate(' + jx + 'px,0) scale(1.05,.93) rotateZ(' + jz + 'deg)', offset: 0.64 },
+                    { transform: 'translate(' + jx + 'px,-18px) scale(1,1) rotateZ(' + (jz * 0.6) + 'deg)', offset: 0.76 },
+                    { transform: 'translate(' + jx + 'px,0) scale(1.02,.97) rotateZ(' + (jz * 0.35) + 'deg)', offset: 0.85 },
+                    { transform: 'translate(' + jx + 'px,-6px) rotateZ(' + (jz * 0.15) + 'deg)', offset: 0.92 },
+                    { transform: 'translate(' + jx + 'px,0) rotateZ(' + (jz * 0.05) + 'deg)' }
                 ], { duration: dur, delay: delay, easing: 'cubic-bezier(.25,.7,.35,1)', fill: 'forwards' });
                 shadow.animate([
                     { transform: 'scale(.8)', opacity: 0.4 },
@@ -14306,6 +14336,25 @@
                     { transform: 'translateX(40%) rotate(18deg)', opacity: 0.9, offset: 0.78 },
                     { transform: 'translateX(160%) rotate(18deg)', opacity: 0 }
                 ], { duration: dur, delay: delay, easing: 'ease-out', fill: 'forwards' });
+                const angleAt = (p) => {
+                    for (let s = 0; s < spinKeys.length - 1; s++) {
+                        const a = spinKeys[s], b = spinKeys[s + 1];
+                        if (p <= b.off || s === spinKeys.length - 2) {
+                            const local = b.off === a.off ? 1 : Math.min(1, Math.max(0, (p - a.off) / (b.off - a.off)));
+                            return a.ang + (b.ang - a.ang) * dvBezierY(local);
+                        }
+                    }
+                    return target;
+                };
+                const tStart = performance.now() + delay;
+                const visLoop = () => {
+                    const now = performance.now();
+                    if (now < tStart) { setFaceVis(base); requestAnimationFrame(visLoop); return; }
+                    const p = Math.min(1, (now - tStart) / dur);
+                    setFaceVis(angleAt(p));
+                    if (p < 1) requestAnimationFrame(visLoop); else setFaceVis(finalRot);
+                };
+                requestAnimationFrame(visLoop);
                 clinkTimes.push(delay + dur * 0.64);
                 setTimeout(() => { if ('vibrate' in navigator) navigator.vibrate(grand ? [16, 30, 16] : 12); }, delay + dur * 0.64);
                 setTimeout(() => { if (++finished === 3) done(); }, delay + dur + 40);
@@ -14316,7 +14365,7 @@
         }
         function dvBuildStage() {
             const coins = document.getElementById('dvCoins');
-            coins.innerHTML = [0, 1, 2].map(() => '<div class="dv-coin-wrap"><div class="dv-coin"><div class="dv-face">' + dvCoinSVG('字') + '</div><div class="dv-face dv-back">' + dvCoinSVG('花') + '</div></div><div class="dv-shine"></div><div class="dv-shadow"></div></div>').join('');
+            coins.innerHTML = [0, 1, 2].map(() => '<div class="dv-coin-wrap"><div class="dv-coin-move"><div class="dv-coin"><div class="dv-face dv-face-front">' + dvCoinSVG('字') + '</div><div class="dv-face dv-face-back">' + dvCoinSVG('花') + '</div></div></div><div class="dv-shine"></div><div class="dv-shadow"></div></div>').join('');
             const hex = document.getElementById('dvHex');
             hex.innerHTML = [5, 4, 3, 2, 1, 0].map(i => '<div class="dv-line-row"><span class="dv-yao-name" id="dvYaoName' + i + '"></span><div class="dv-line" id="dvLine' + i + '"></div><span class="dv-move-tag" id="dvMove' + i + '"></span></div>').join('');
             document.getElementById('dvDots').innerHTML = [0, 1, 2, 3, 4, 5].map(i => '<span class="dv-dot" id="dvDot' + i + '"></span>').join('');
