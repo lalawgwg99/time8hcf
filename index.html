@@ -1064,9 +1064,11 @@
         .dv-coins { display: flex; gap: 22px; justify-content: center; padding: 26px 0 6px; perspective: 700px; }
         .dv-coin-wrap { position: relative; width: 66px; height: 86px; }
         .dv-coin { width: 66px; height: 66px; position: relative; transform-style: preserve-3d; will-change: transform; }
-        .dv-face { position: absolute; inset: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 21px; font-weight: 800; color: #6B4E12; background: radial-gradient(circle at 35% 30%, #F6DE9C 0%, #E9C766 45%, #C79A2E 78%, #A87E1F 100%); border: 2px solid #9A7218; box-shadow: inset 0 0 0 3px rgba(255,244,200,.55), inset 0 -6px 12px rgba(120,84,10,.35); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-        .dv-face::after { content: ""; position: absolute; width: 15px; height: 15px; background: var(--card); border: 1.5px solid rgba(122,90,18,.65); border-radius: 2px; }
-        .dv-face span { position: relative; z-index: 1; text-shadow: 0 1px 0 rgba(255,246,210,.7); }
+        .dv-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; filter: drop-shadow(0 3px 5px rgba(120,84,10,.30)); }
+        .dv-face svg { display: block; }
+        .dv-shine { position: absolute; top: 0; left: 0; width: 30px; height: 66px; border-radius: 50%; pointer-events: none; opacity: 0; background: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.85) 50%, rgba(255,255,255,0) 100%); will-change: transform, opacity; }
+        .dv-hex.glow .dv-bar { box-shadow: 0 0 14px rgba(199,154,46,.60); }
+        .dv-bar { transition: transform .45s cubic-bezier(.2,.8,.3,1), box-shadow .8s ease; }
         .dv-back { transform: rotateX(180deg); }
         .dv-shadow { position: absolute; left: 6px; right: 6px; bottom: 2px; height: 10px; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(0,0,0,.30) 0%, rgba(0,0,0,0) 70%); will-change: transform, opacity; }
         .dv-hex { display: flex; flex-direction: column; gap: 7px; align-items: center; margin: 14px 0 4px; min-height: 168px; justify-content: flex-end; }
@@ -6462,7 +6464,7 @@
             <div style="padding:6px 24px 34px;">
                 <div id="dvStage">
                     <div id="dvRoundLabel" style="text-align:center; font-size:13px; font-weight:600; color:var(--label-secondary); margin-top:10px;">靜心，想著今天</div>
-                    <div class="dv-coins" id="dvCoins"></div>
+                    <div class="dv-coins" id="dvCoins" onclick="dvTossLine()" style="cursor:pointer;" title="點錢幣擲"></div>
                     <div class="dv-hex" id="dvHex"></div>
                     <div class="dv-dots" id="dvDots"></div>
                     <button type="button" id="dvTossBtn" onclick="dvTossLine()" class="active-scale" style="display:block; width:100%; margin-top:14px; padding:15px; border-radius:14px; border:none; background:#C79A2E; color:#FFFFFF; font-size:16px; font-weight:700; cursor:pointer; letter-spacing:0.06em;">擲錢幣</button>
@@ -14190,27 +14192,89 @@
         }
         function dvYaoLabel(yang, i) { return DV_NUM[i] + (yang ? "九" : "六"); }
         function dvCoinToss() { const faces = [0, 0, 0].map(() => Math.random() < 0.5 ? 3 : 2); return { v: faces[0] + faces[1] + faces[2], faces }; }
-        function dvClink(delay) {
+        /* v2.12.73 錢幣動畫升級：多軸翻滾、落地搖晃收斂、SVG 鏤空錢幣、反光掃過、音效加厚 */
+        function dvCoinSVG(faceText) {
+            return '<svg viewBox="0 0 66 66" width="66" height="66" aria-hidden="true">'
+                + '<defs><radialGradient id="dvGold' + faceText + '" cx="35%" cy="30%" r="80%">'
+                + '<stop offset="0%" stop-color="#F8E3A1"/><stop offset="45%" stop-color="#EBCB6B"/><stop offset="78%" stop-color="#C79A2E"/><stop offset="100%" stop-color="#9A7218"/></radialGradient></defs>'
+                + '<path fill-rule="evenodd" fill="url(#dvGold' + faceText + ')" stroke="#8A6414" stroke-width="1.6" d="M33,3 a30,30 0 1,0 0.001,0 Z M25.5,25.5 h15 v15 h-15 Z"/>'
+                + '<circle cx="33" cy="33" r="26.5" fill="none" stroke="rgba(255,244,200,.55)" stroke-width="2"/>'
+                + '<text x="33" y="24" text-anchor="middle" font-size="15" font-weight="800" fill="#6B4E12">' + faceText + '</text>'
+                + '<text x="33" y="56" text-anchor="middle" font-size="9" font-weight="700" fill="rgba(107,78,18,.75)">TIME 8</text>'
+                + '</svg>';
+        }
+        function dvClink2(delay, grand) {
             try {
                 const go = () => {
                     const ctx = getSharedAudioCtx(); if (!ctx) return;
                     const t = ctx.currentTime + (delay || 0);
-                    [2600 + Math.random() * 500, 3900 + Math.random() * 600].forEach((f, i) => {
+                    const partials = [[2450 + Math.random() * 500, 0.20], [3650 + Math.random() * 600, 0.10], [5200 + Math.random() * 700, 0.05]];
+                    partials.forEach(([f, peak]) => {
                         const o = ctx.createOscillator(), g = ctx.createGain();
                         o.type = "triangle"; o.frequency.value = f;
-                        const peak = i === 0 ? 0.20 : 0.09;
                         g.gain.setValueAtTime(0.0001, t);
-                        g.gain.exponentialRampToValueAtTime(peak, t + 0.012);
-                        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
-                        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.26);
+                        g.gain.exponentialRampToValueAtTime(peak, t + 0.010);
+                        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+                        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.28);
                     });
+                    const th = ctx.createOscillator(), tg = ctx.createGain();
+                    th.type = "sine"; th.frequency.setValueAtTime(210, t); th.frequency.exponentialRampToValueAtTime(120, t + 0.09);
+                    tg.gain.setValueAtTime(0.0001, t); tg.gain.exponentialRampToValueAtTime(grand ? 0.16 : 0.10, t + 0.012); tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+                    th.connect(tg); tg.connect(ctx.destination); th.start(t); th.stop(t + 0.12);
+                    const nb = ctx.createBuffer(1, ctx.sampleRate * 0.03, ctx.sampleRate);
+                    const nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1) * (1 - i / nd.length);
+                    const ns = ctx.createBufferSource(); ns.buffer = nb;
+                    const nf = ctx.createBiquadFilter(); nf.type = "highpass"; nf.frequency.value = 4200;
+                    const ng = ctx.createGain(); ng.gain.setValueAtTime(0.05, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+                    ns.connect(nf); nf.connect(ng); ng.connect(ctx.destination); ns.start(t);
                 };
                 if (typeof runWhenAudioRunning === 'function') runWhenAudioRunning(go); else go();
             } catch (e) {}
         }
+        function dvAnimateCoins2(faces, grand, done) {
+            const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const wraps = document.querySelectorAll('#dvCoins .dv-coin-wrap');
+            let finished = 0;
+            faces.forEach((face, ci) => {
+                const wrap = wraps[ci]; if (!wrap) { if (++finished === 3) done(); return; }
+                const coin = wrap.querySelector('.dv-coin'); const shadow = wrap.querySelector('.dv-shadow');
+                const finalRot = (face === 2 ? 180 : 0);
+                if (reduced) { coin.style.transform = 'rotateX(' + finalRot + 'deg)'; if (++finished === 3) done(); return; }
+                const spinX = 720 + 360 * Math.floor(Math.random() * 2) + finalRot;
+                const spinY = (Math.random() * 140 - 70).toFixed(0);
+                const jx = (Math.random() * 14 - 7).toFixed(1), jz = (Math.random() * 20 - 10).toFixed(1);
+                const height = grand ? 118 : 92;
+                const dur = grand ? 1180 : 1020, delay = ci * 110;
+                coin.animate([
+                    { transform: 'translate(0,0) rotateX(0deg) rotateY(0deg) rotateZ(0deg)' },
+                    { transform: 'translate(' + jx + 'px,-' + height + 'px) rotateX(' + (spinX * 0.40) + 'deg) rotateY(' + spinY + 'deg) rotateZ(' + jz + 'deg)', offset: 0.36 },
+                    { transform: 'translate(' + jx + 'px,0) rotateX(' + spinX + 'deg) rotateY(0deg) rotateZ(' + jz + 'deg)', offset: 0.68 },
+                    { transform: 'translate(' + jx + 'px,-15px) rotateX(' + spinX + 'deg) rotateZ(' + (jz * 0.6) + 'deg)', offset: 0.79 },
+                    { transform: 'translate(' + jx + 'px,0) rotateX(' + spinX + 'deg) rotateZ(' + (jz * 0.35) + 'deg)', offset: 0.87 },
+                    { transform: 'translate(' + jx + 'px,-5px) rotateX(' + spinX + 'deg) rotateZ(' + (jz * 0.15) + 'deg)', offset: 0.93 },
+                    { transform: 'translate(' + jx + 'px,0) rotateX(' + spinX + 'deg) rotateZ(' + (jz * 0.05) + 'deg)' }
+                ], { duration: dur, delay: delay, easing: 'cubic-bezier(.25,.7,.35,1)', fill: 'forwards' });
+                shadow.animate([
+                    { transform: 'scale(1)', opacity: 0.55 },
+                    { transform: 'scale(.38)', opacity: 0.14, offset: 0.36 },
+                    { transform: 'scale(1.05)', opacity: 0.6, offset: 0.68 },
+                    { transform: 'scale(.82)', opacity: 0.42, offset: 0.79 },
+                    { transform: 'scale(1)', opacity: 0.55 }
+                ], { duration: dur, delay: delay, easing: 'cubic-bezier(.25,.7,.35,1)', fill: 'forwards' });
+                const shine = wrap.querySelector('.dv-shine');
+                if (shine) shine.animate([
+                    { transform: 'translateX(-140%) rotate(18deg)', opacity: 0 },
+                    { transform: 'translateX(-140%) rotate(18deg)', opacity: 0, offset: 0.66 },
+                    { transform: 'translateX(40%) rotate(18deg)', opacity: 0.85, offset: 0.80 },
+                    { transform: 'translateX(160%) rotate(18deg)', opacity: 0 }
+                ], { duration: dur, delay: delay, easing: 'ease-out', fill: 'forwards' });
+                setTimeout(() => { dvClink2(0, grand); if ('vibrate' in navigator) navigator.vibrate(grand ? [16, 30, 16] : 12); }, delay + dur * 0.68);
+                setTimeout(() => { if (++finished === 3) done(); }, delay + dur + 40);
+            });
+        }
         function dvBuildStage() {
             const coins = document.getElementById('dvCoins');
-            coins.innerHTML = [0, 1, 2].map(() => '<div class="dv-coin-wrap"><div class="dv-coin"><div class="dv-face"><span>字</span></div><div class="dv-face dv-back"><span>花</span></div></div><div class="dv-shadow"></div></div>').join('');
+            coins.innerHTML = [0, 1, 2].map(() => '<div class="dv-coin-wrap"><div class="dv-coin"><div class="dv-face">' + dvCoinSVG('字') + '</div><div class="dv-face dv-back">' + dvCoinSVG('花') + '</div></div><div class="dv-shine"></div><div class="dv-shadow"></div></div>').join('');
             const hex = document.getElementById('dvHex');
             hex.innerHTML = [5, 4, 3, 2, 1, 0].map(i => '<div class="dv-line-row"><span class="dv-yao-name" id="dvYaoName' + i + '"></span><div class="dv-line" id="dvLine' + i + '"></div><span class="dv-move-tag" id="dvMove' + i + '"></span></div>').join('');
             document.getElementById('dvDots').innerHTML = [0, 1, 2, 3, 4, 5].map(i => '<span class="dv-dot" id="dvDot' + i + '"></span>').join('');
@@ -14224,36 +14288,6 @@
             if (yao.moving) { mv.textContent = yao.yang ? '老陽' : '老陰'; mv.classList.add('on'); }
             document.getElementById('dvDot' + i).classList.add('on');
         }
-        function dvAnimateCoins(faces, done) {
-            const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            const wraps = document.querySelectorAll('#dvCoins .dv-coin-wrap');
-            let finished = 0;
-            faces.forEach((face, ci) => {
-                const wrap = wraps[ci]; if (!wrap) { if (++finished === 3) done(); return; }
-                const coin = wrap.querySelector('.dv-coin'); const shadow = wrap.querySelector('.dv-shadow');
-                const finalRot = (face === 2 ? 180 : 0);
-                if (reduced) { coin.style.transform = 'rotateX(' + finalRot + 'deg)'; if (++finished === 3) done(); return; }
-                const spin = 720 + 360 * Math.floor(Math.random() * 2) + finalRot;
-                const jx = (Math.random() * 12 - 6).toFixed(1), jz = (Math.random() * 16 - 8).toFixed(1);
-                const dur = 950, delay = ci * 100;
-                coin.animate([
-                    { transform: 'translate(0,0) rotateX(0deg) rotateZ(0deg)' },
-                    { transform: 'translate(' + jx + 'px,-88px) rotateX(' + (spin * 0.42) + 'deg) rotateZ(' + jz + 'deg)', offset: 0.34 },
-                    { transform: 'translate(' + jx + 'px,0) rotateX(' + spin + 'deg) rotateZ(' + jz + 'deg)', offset: 0.72 },
-                    { transform: 'translate(' + jx + 'px,-13px) rotateX(' + spin + 'deg) rotateZ(' + jz + 'deg)', offset: 0.84 },
-                    { transform: 'translate(' + jx + 'px,0) rotateX(' + spin + 'deg) rotateZ(' + jz + 'deg)' }
-                ], { duration: dur, delay: delay, easing: 'cubic-bezier(.25,.7,.35,1)', fill: 'forwards' });
-                shadow.animate([
-                    { transform: 'scale(1)', opacity: 0.55 },
-                    { transform: 'scale(.45)', opacity: 0.18, offset: 0.34 },
-                    { transform: 'scale(1)', opacity: 0.55, offset: 0.72 },
-                    { transform: 'scale(.8)', opacity: 0.4, offset: 0.84 },
-                    { transform: 'scale(1)', opacity: 0.55 }
-                ], { duration: dur, delay: delay, easing: 'cubic-bezier(.25,.7,.35,1)', fill: 'forwards' });
-                setTimeout(() => { dvClink(0); if ('vibrate' in navigator) navigator.vibrate(12); }, delay + dur * 0.72);
-                setTimeout(() => { if (++finished === 3) done(); }, delay + dur + 30);
-            });
-        }
         function dvTossLine() {
             if (_dv.tossing || _dv.done) return;
             _dv.tossing = true;
@@ -14262,7 +14296,7 @@
             document.getElementById('dvRoundLabel').textContent = '第' + DV_NUM[i] + '爻・擲幣中';
             const t = _dv.replaying ? _dv.replayYaos[i] : dvCoinToss();
             const yao = { v: t.v, faces: t.faces, yang: (t.v === 7 || t.v === 9), moving: (t.v === 6 || t.v === 9) };
-            dvAnimateCoins(t.faces, () => {
+            dvAnimateCoins2(t.faces, i === 5, () => {
                 _dv.yaos.push(yao);
                 dvDrawLine(i, yao);
                 _dv.tossing = false; btn.disabled = false; btn.style.opacity = '';
@@ -14287,6 +14321,7 @@
             _dv.replaying = false;
             if ('vibrate' in navigator) navigator.vibrate([30, 40, 30, 50]);
             if (typeof playZenSingingBowl === 'function') playZenSingingBowl();
+            const hexEl = document.getElementById('dvHex'); hexEl.classList.add('glow'); setTimeout(() => hexEl.classList.remove('glow'), 1800);
             dvRenderResult(found);
         }
         function dvRenderResult(found) {
