@@ -6467,7 +6467,7 @@
                     <div class="dv-coins" id="dvCoins" onclick="dvTossLine()" style="cursor:pointer;" title="點錢幣擲"></div>
                     <div class="dv-hex" id="dvHex"></div>
                     <div class="dv-dots" id="dvDots"></div>
-                    <button type="button" id="dvTossBtn" onclick="dvTossLine()" class="active-scale" style="display:block; width:100%; margin-top:14px; padding:15px; border-radius:14px; border:none; background:#C79A2E; color:#FFFFFF; font-size:16px; font-weight:700; cursor:pointer; letter-spacing:0.06em;">擲錢幣</button>
+                    <div style="display:flex; gap:10px; margin-top:14px;"><button type="button" id="dvTossBtn" onclick="dvTossLine()" class="active-scale" style="flex:1.6; padding:15px; border-radius:14px; border:none; background:#C79A2E; color:#FFFFFF; font-size:16px; font-weight:700; cursor:pointer; letter-spacing:0.06em;">擲錢幣</button><button type="button" id="dvFastBtn" onclick="dvFastAll()" class="active-scale" style="flex:1; padding:15px; border-radius:14px; border:none; background:var(--mist,#EAF4EB); color:var(--ink,#263F39); font-size:15px; font-weight:700; cursor:pointer;">一鍵擲完</button></div>
                 </div>
                 <div id="dvResult" class="hidden">
                     <div id="dvGuaName" style="text-align:center; font-size:30px; font-weight:800; color:var(--label); margin-top:14px; letter-spacing:0.04em;"></div>
@@ -6478,6 +6478,10 @@
                     <div id="dvMoving" style="font-size:13.5px; color:var(--label-secondary); line-height:1.75; margin-top:12px;"></div>
                     <button type="button" id="dvAiBtn" onclick="dvAskBuddy()" class="active-scale" style="display:block; width:100%; margin-top:16px; padding:13px; border-radius:14px; border:0.5px solid var(--separator); background:var(--card); color:var(--label); font-size:14.5px; font-weight:700; cursor:pointer;">請一筒解卦</button>
                     <div id="dvAiText" style="font-size:14.5px; color:var(--label); line-height:1.8; margin-top:12px;"></div>
+                    <div style="text-align:center; margin-top:16px;">
+                        <a href="https://yiwen.taicalc.com" target="_blank" rel="noopener" style="font-size:14px; font-weight:700; color:var(--label); text-decoration:none;">想問更深？去易問看看 ↗</a>
+                        <div style="font-size:11px; color:var(--label-tertiary); margin-top:8px; line-height:1.6;">趣味文化互動，僅供工作調劑；實際決策請依門市規範與現場判斷。</div>
+                    </div>
                     <div style="display:flex; gap:8px; margin-top:18px;">
                         <button type="button" onclick="dvReplay()" class="active-scale" style="flex:1; padding:13px; border-radius:14px; border:0.5px solid var(--separator); background:var(--fill-secondary); color:var(--label); font-size:14px; font-weight:600; cursor:pointer;">重看擲幣</button>
                         <button type="button" onclick="closeDivineModal()" class="active-scale" style="flex:2; padding:13px; border-radius:14px; border:none; background:var(--label); color:var(--bg); font-size:15px; font-weight:700; cursor:pointer;">收下今日卦</button>
@@ -14244,7 +14248,8 @@
                 const spinY = (Math.random() * 140 - 70).toFixed(0);
                 const jx = (Math.random() * 14 - 7).toFixed(1), jz = (Math.random() * 20 - 10).toFixed(1);
                 const height = grand ? 118 : 92;
-                const dur = grand ? 1180 : 1020, delay = ci * 110;
+                const fastMode = _dv && _dv.fast;
+                const dur = fastMode ? 380 : (grand ? 1180 : 1020), delay = ci * (fastMode ? 40 : 110);
                 coin.animate([
                     { transform: 'translate(0,0) rotateX(0deg) rotateY(0deg) rotateZ(0deg)' },
                     { transform: 'translate(' + jx + 'px,-' + height + 'px) rotateX(' + (spinX * 0.40) + 'deg) rotateY(' + spinY + 'deg) rotateZ(' + jz + 'deg)', offset: 0.36 },
@@ -14288,6 +14293,12 @@
             if (yao.moving) { mv.textContent = yao.yang ? '老陽' : '老陰'; mv.classList.add('on'); }
             document.getElementById('dvDot' + i).classList.add('on');
         }
+        function dvFastAll() {
+            if (!_dv || _dv.tossing || _dv.done) return;
+            _dv.fast = true;
+            const step = () => { if (_dv && !_dv.done) { dvTossLine(); setTimeout(step, 80); } };
+            step();
+        }
         function dvTossLine() {
             if (_dv.tossing || _dv.done) return;
             _dv.tossing = true;
@@ -14328,6 +14339,7 @@
             const g = found.g;
             document.getElementById('dvCoins').style.display = 'none';
             document.getElementById('dvTossBtn').style.display = 'none';
+            const fb = document.getElementById('dvFastBtn'); if (fb) fb.style.display = 'none';
             document.getElementById('dvDots').style.display = 'none';
             document.getElementById('dvRoundLabel').textContent = '今日卦象';
             const res = document.getElementById('dvResult'); res.classList.remove('hidden');
@@ -14355,6 +14367,7 @@
             document.getElementById('dvResult').classList.add('hidden');
             document.getElementById('dvCoins').style.display = '';
             document.getElementById('dvTossBtn').style.display = '';
+            const fb2 = document.getElementById('dvFastBtn'); if (fb2) fb2.style.display = '';
             document.getElementById('dvDots').style.display = '';
             dvBuildStage();
             document.getElementById('dvRoundLabel').textContent = '重看今日擲幣';
@@ -14378,6 +14391,7 @@
                 document.getElementById('dvResult').classList.add('hidden');
                 document.getElementById('dvCoins').style.display = '';
                 document.getElementById('dvTossBtn').style.display = '';
+            const fb2 = document.getElementById('dvFastBtn'); if (fb2) fb2.style.display = '';
                 document.getElementById('dvDots').style.display = '';
                 document.getElementById('dvRoundLabel').textContent = '靜心，想著今天';
                 const btn = document.getElementById('dvTossBtn'); btn.textContent = '擲錢幣'; btn.disabled = false; btn.style.opacity = '';
@@ -14397,7 +14411,7 @@
             const zhi = moving.length ? dvFindGua(zhiYaos) : null;
             const btn = document.getElementById('dvAiBtn'); const out = document.getElementById('dvAiText');
             btn.disabled = true; btn.textContent = '一筒解卦中…'; out.textContent = '';
-            const prompt = '我是 TIME 8 的使用者，今天擲錢幣卜到第' + found.n + '卦「' + g[0] + '卦」，卦辭「' + g[3] + '」，白話「' + g[4] + '」' + (moving.length ? '，變爻是' + moving.map(i => dvYaoLabel(_dv.yaos[i].yang, i) + '「' + g[6][i] + '」').join('、') + (zhi ? '，之卦是第' + zhi.n + '卦「' + zhi.g[0] + '卦」' : '') : '，無變爻') + '。請用你平常的夥伴口吻，給我今日工作與生活提醒，150 字內，具體、白話、不要空話，不要重述卦辭。';
+            const prompt = '我是 TIME 8 的使用者，今天擲錢幣卜到第' + found.n + '卦「' + g[0] + '卦」，卦辭「' + g[3] + '」，白話「' + g[4] + '」' + (moving.length ? '，變爻是' + moving.map(i => dvYaoLabel(_dv.yaos[i].yang, i) + '「' + g[6][i] + '」').join('、') + (zhi ? '，之卦是第' + zhi.n + '卦「' + zhi.g[0] + '卦」' : '') : '，無變爻') + '。請用你平常的夥伴口吻，給我今日工作與生活提醒，150 字內，具體、白話、不要空話，不要重述卦辭。只談時間管理、情緒調節、休息與人際分寸；不要給具體業務決策建議（例如提加薪、換工作、針對某位同事），不要斷言吉凶或預測結果。';
             fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: prompt }] }) })
                 .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
                 .then(d => { out.textContent = (d && typeof d.reply === 'string' && d.reply.trim()) ? d.reply.trim() : '一筒想了半天沒想出話，照上面的今日提醒走就好。'; })
@@ -14411,8 +14425,8 @@
             const todayKey = getTodayKey();
             const drawn = !!localStorage.getItem('dailyFortuneSlip_' + todayKey);
             const knocks = (_muyuState && _muyuState.todayKnocks) || 0;
-            if (drawn) { hint.textContent = '🎋 今日靈籤已降臨'; if (btn) btn.classList.remove('hidden'); }
-            else { hint.textContent = '🎋 再敲 ' + Math.max(0, 10 - knocks) + ' 下，今日靈籤降臨（每日一次）'; if (btn) btn.classList.add('hidden'); }
+            if (drawn) { hint.textContent = '🎋 今日一籤已看過'; if (btn) btn.classList.remove('hidden'); }
+            else { hint.textContent = '🎋 靜心再敲 ' + Math.max(0, 10 - knocks) + ' 下，看看今日一籤（每日一次）'; if (btn) btn.classList.add('hidden'); }
         }
         function dvCheckSlipByKnocks() {
             dvUpdateSlipHint();
