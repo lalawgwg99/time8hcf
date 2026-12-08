@@ -357,7 +357,7 @@ async function callUpstream(apiKey, payload) {
 export async function onRequestPost(context) {
   const { request, env } = context;
   const apiKey = env.OPENROUTER_API_KEY;
-  if (!apiKey) return json({ error: 'AI 未設定' }, 500);
+  if (!apiKey && !env.AI) return json({ error: 'AI 未設定' }, 500);
 
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
 
