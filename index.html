@@ -4703,8 +4703,8 @@
         .t8b-bubble.t8b-bubble-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
         .t8b-bubble b { color: var(--green); }
         .t8b-fab-col { display: flex; flex-direction: column; align-items: center; gap: 3px; position: relative; }
-        #t8BuddyFab { width: 50px; height: 50px; border-radius: 50%; border: 2px solid #fff; overflow: hidden; background: #fff; box-shadow: 0 8px 18px rgba(30,25,15,.22); cursor: grab; padding: 0; flex: none; }
-        #t8BuddyFab img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; display: block; pointer-events: none; }
+        #t8BuddyFab { width: 50px; height: 50px; border: none; border-radius: 0; overflow: visible; background: transparent; box-shadow: none; filter: drop-shadow(0 4px 8px rgba(30,25,15,.28)); cursor: grab; padding: 0; flex: none; }
+        #t8BuddyFab img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
         /* ===== v2.12.13 夥伴動畫＋情境換表情 ===== */
         #t8BuddyFab { animation: t8b-breathe 4s ease-in-out infinite; }
         #t8BuddyFab img { transition: opacity .35s ease; }
@@ -4729,8 +4729,8 @@
         #t8BuddySheet.t8b-open { transform: translateY(0); }
         .t8b-grab { width: 38px; height: 4px; border-radius: 2px; background: #e2ddd2; margin: 8px auto 0; flex: none; }
         .t8b-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 0.5px solid var(--separator); flex: none; }
-        .t8b-avatar { width: 50px; height: 50px; border-radius: 50%; overflow: hidden; border: none; padding: 0; background: none; cursor: pointer; flex: none; }
-        .t8b-avatar img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; display: block; }
+        .t8b-avatar { width: 50px; height: 50px; border-radius: 0; overflow: visible; border: none; padding: 0; background: none; cursor: pointer; flex: none; }
+        .t8b-avatar img { width: 100%; height: 100%; object-fit: contain; display: block; }
         .t8b-head-text { min-width: 0; flex: 1; }
         .t8b-head-name { font-size: 16px; font-weight: 900; color: var(--label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .t8b-head-sub { font-size: 12px; color: var(--label-tertiary); display: flex; align-items: center; gap: 5px; margin-top: 2px; }
@@ -4996,7 +4996,7 @@
     html[data-layout="j5"] #bottomNav { background: var(--j5Field) !important; --bg: var(--j5Field); border-top: none; }
     html[data-layout="j5"] .nav-tab { color: rgba(255,255,255,.72); }
     html[data-layout="j5"] .nav-tab.active { color: #FFFFFF; }
-    html[data-layout="j5"] #t8BuddyFab { background: #FFFFFF; border-radius: 50%; box-shadow: 0 4px 16px rgba(var(--j5InkRgb),.25); }
+    html[data-layout="j5"] #t8BuddyFab { background: transparent; border-radius: 0; box-shadow: none; filter: drop-shadow(0 4px 8px rgba(var(--j5InkRgb),.25)); }
     </style>
 </head>
 
@@ -16162,7 +16162,7 @@
     <div id="t8BuddyDock" class="t8b-hidden" aria-label="夥伴">
         <div class="t8b-bubble" id="t8BuddyBubble">今天還沒打卡，我陪你。</div>
         <div class="t8b-fab-col">
-            <button type="button" id="t8BuddyFab" aria-label="打開夥伴聊天室"><img src="buddy.webp" alt="夥伴"></button>
+            <button type="button" id="t8BuddyFab" aria-label="打開夥伴聊天室"><img src="buddy-idle.webp" alt="夥伴"></button>
             <span class="t8b-unread" id="t8BuddyUnread">1</span>
             <span class="t8b-name" id="t8BuddyNameTag">夥伴</span>
         </div>
@@ -18427,7 +18427,7 @@
         var bubblePickSeq = 0; /* 泡泡輪換序號：關心只算一次的依據（比時間戳穩） */
         var bubbleWeatherFetching = false;
         /* ---- 夥伴表情（v2.12.13）：按泡泡情境換臉＋眨眼輪替；只讀現成情境分類，不動判斷邏輯 ---- */
-        var BUDDY_FACES = { 'default': 'buddy.webp', 'open': 'buddy-open.webp', 'happy': 'buddy-happy.webp', 'sleepy': 'buddy-sleepy.webp', 'cold': 'buddy-cold.webp', 'wink': 'buddy-wink.webp', 'surprised': 'buddy-surprised.webp', 'love': 'buddy-love.webp' };
+        var BUDDY_FACES = { 'default': 'buddy.webp', 'open': 'buddy.webp', 'happy': 'buddy.webp', 'sleepy': 'buddy.webp', 'cold': 'buddy.webp', 'wink': 'buddy.webp', 'surprised': 'buddy.webp', 'love': 'buddy.webp' }; /* 黑貓版：原封不動同一隻，不再換舊臉 */
         var buddyFace = 'default'; /* 目前臉 */
         var buddyBlinkTimer = null;
         function buddyReducedMotion() { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } }
@@ -18435,8 +18435,9 @@
         function setBuddyFace(name, instant) {
             if (!BUDDY_FACES[name]) name = 'default';
             if (name === buddyFace) return;
-            var img = buddyFaceImg();
             buddyFace = name;
+            return; /* 黑貓版：待機動畫自帶眨眼與手臂動作，不再換靜圖 */
+            var img = buddyFaceImg();
             if (!img) return;
             if (instant || buddyReducedMotion()) { img.src = BUDDY_FACES[name]; return; }
             var fab = $('t8BuddyFab');
@@ -18472,6 +18473,7 @@
             return 'default';
         }
         function buddyBlink() {
+            return; /* 黑貓版：動畫自帶眨眼，停用靜圖輪替 */
             if (buddyFace !== 'default') return;
             var img = buddyFaceImg();
             if (!img) return;
@@ -19010,6 +19012,7 @@
             initDrag();
             startBubbleTimers();
             startBuddyBlink();
+            if (buddyReducedMotion()) { var fabImg0 = buddyFaceImg(); if (fabImg0) fabImg0.src = 'buddy.webp'; } /* 減動效：懸浮鈕用黑貓靜圖 */
             startReminderTimer(); /* v2.12.8：每 30 秒檢查一次到期的提醒 */
             var bubbleEl = $('t8BuddyBubble');
             if (bubbleEl) bubbleEl.addEventListener('click', function () { openSheet(); });
