@@ -6385,7 +6385,7 @@
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">📝 記帳記事指令</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">「記一筆：午餐 120 元」隨手記帳記事（也能說「記帳：午餐120」「幫我記一下：……」）；「我記了什麼」查看全部；「這個月花了多少」自動加總；「刪筆記：第 N 條」或「刪筆記：內容」刪掉。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">「記一筆：午餐 120 元」隨手記帳記事（也能說「記帳：午餐120」「幫我記一下：……」）；「我記了什麼」查看全部；「這個月花了多少」自動加總，「這個月午餐花了多少」只算午餐；「刪筆記：第 N 條」或「刪筆記：內容」刪掉。</div>
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">🌅 早安簡報與主動關心</div>
@@ -17577,16 +17577,22 @@
                 else if (/今天|今日/.test(text)) { scope = '今天'; fromTs = new Date(nowN.getFullYear(), nowN.getMonth(), nowN.getDate()).getTime(); }
                 else if (/上週|上禮拜|上星期/.test(text)) { scope = '上週'; var dowL = (nowN.getDay() + 6) % 7; fromTs = new Date(nowN.getFullYear(), nowN.getMonth(), nowN.getDate() - dowL - 7).getTime(); toTs = new Date(nowN.getFullYear(), nowN.getMonth(), nowN.getDate() - dowL).getTime(); }
                 else if (/這週|本週|這禮拜|這個禮拜|這星期|這個星期|本星期/.test(text)) { scope = '這週'; var dowN = (nowN.getDay() + 6) % 7; fromTs = new Date(nowN.getFullYear(), nowN.getMonth(), nowN.getDate() - dowN).getTime(); } /* v2.12.68：「這個禮拜」也算這週 */
+                /* v2.12.87：分類加總——「這個月午餐花了多少」只算含「午餐」的筆記（舊版把晚餐、買菜全算進去，問午餐回全部總數） */
+                var catKey = text.replace(/去年|今年|本年|上個月|上月|這個月|本月|這月|前天|昨天|昨日|今天|今日|上週|上禮拜|上星期|這週|本週|這禮拜|這個禮拜|這星期|這個星期|本星期/g, '')
+                    .replace(/花了多少|花費統計|花費總計|支出統計|記帳統計|記帳總計|總共花|支出多少|花費多少|總支出|總花費|花多少/g, '')
+                    .replace(/^[我我的在\s，。、；：]+|[的\s，。、；：]+$/g, '').trim();
+                if (catKey.length > 10) catKey = ''; /* 關鍵字太長多半是整句話，退回全部加總 */
                 var scoped = loadNotes().filter(function (x) { return x.createdAt >= fromTs && x.createdAt < toTs; });
-                if (!scoped.length) return scope + '還沒記任何事。打「記一筆：……」就能記一筆，例如「記一筆：午餐 120 元」。';
+                if (catKey) scoped = scoped.filter(function (x) { return x.text.indexOf(catKey) !== -1; });
+                if (!scoped.length) return catKey ? scope + '沒有記到「' + catKey + '」的花費。打「我記了什麼」看看記了什麼。' : scope + '還沒記任何事。打「記一筆：……」就能記一筆，例如「記一筆：午餐 120 元」。';
                 var sum = 0, counted = [], noAmt = 0;
                 scoped.forEach(function (x) {
                     var a = noteAmount(x.text);
                     if (a > 0) { sum += a; counted.push({ x: x, a: a }); } else noAmt++;
                 });
-                if (!counted.length) return scope + '記了 ' + scoped.length + ' 筆，但都沒有金額，我算不出總共花多少。打「我記了什麼」看看，之後記帳帶金額（例如「記一筆：午餐 120 元」）我就能加總。';
+                if (!counted.length) return scope + (catKey ? '「' + catKey + '」' : '') + '記了 ' + scoped.length + ' 筆，但都沒有金額，我算不出總共花多少。打「我記了什麼」看看，之後記帳帶金額（例如「記一筆：午餐 120 元」）我就能加總。';
                 var sumLines = counted.map(function (c, i) { return (i + 1) + '. ' + fmtNoteDate(c.x.createdAt) + '「' + c.x.text + '」' + fmtNum(c.a, 0) + ' 元'; });
-                return scope + '共記了 ' + counted.length + ' 筆有金額的筆記，總共 ' + fmtNum(sum, 0) + ' 元：\n' + sumLines.join('\n') + (noAmt ? '\n（另有 ' + noAmt + ' 筆沒寫金額，沒算進去）' : '');
+                return scope + (catKey ? '「' + catKey + '」' : '') + '共記了 ' + counted.length + ' 筆有金額的筆記，總共 ' + fmtNum(sum, 0) + ' 元：\n' + sumLines.join('\n') + (noAmt ? '\n（另有 ' + noAmt + ' 筆沒寫金額，沒算進去）' : '');
             }
             return null;
         }
@@ -17940,7 +17946,9 @@
                 return { error: '幾點提醒你？例如「提醒我 18:00 下班打卡」或「提醒我 30 分鐘後喝水」。' };
             }
             rest = (rest || '').replace(/^提醒我[：:]?\s*/, '').replace(/^提醒\s*/, '').trim()
-                .replace(/^的時候\s*/, '').replace(/的時候$/, '').replace(/^[，。、；：\s]+|[，。、；：\s]+$/g, ''); /* v2.12.63：「9點的時候開會」事由不再帶「的時候」；各分支分鐘的「分」可省略（8點15 也認得，舊版事由變「15開會」） */
+                .replace(/^(今天|今日)\s*/, '') /* v2.12.87：開頭的「今天／今日」是時間詞不是事由（舊版「今天晚上12點提醒我睡覺」事由變「今天 睡覺」；「今天晚上八點的會議」事由變「今天 的會議」） */
+                .replace(/^的時候\s*/, '').replace(/的時候$/, '').replace(/^的\s*/, '') /* 「的時候」先剝、「的」後剝（反過來會把「的時候開會」剝成「時候開會」） */
+                .replace(/^[，。、；：\s]+|[，。、；：\s]+$/g, ''); /* v2.12.63：「9點的時候開會」事由不再帶「的時候」；各分支分鐘的「分」可省略（8點15 也認得，舊版事由變「15開會」） */
             if (!rest) return { error: '提醒你什麼？例如「提醒我 18:00 下班打卡」。' };
             if (repeat === 'monthly') repeatDay = new Date(at).getDate(); /* v2.12.68：月重複的錨點日（1/31→2/28→3/31 不漂移） */
             if (repeat === 'yearly') { repeatDay = new Date(at).getDate(); repeatMonth = new Date(at).getMonth(); }
