@@ -4753,12 +4753,15 @@
         .t8b-msg-me { align-self: flex-end; background: #201d18; color: #fff; border-bottom-right-radius: 5px; }
         .t8b-msg-sys { align-self: center; background: var(--fill-secondary); color: var(--label-tertiary); font-size: 12px; border-radius: 999px; padding: 6px 13px; max-width: 92%; text-align: center; }
         .t8b-msg a { color: var(--blue); text-decoration: underline; word-break: break-all; } /* v2.12.68：回覆裡的新聞連結可點（舊版是純文字、點不了） */
-        /* 四角色影片慶祝（v2.12.14） */
+        /* 黑貓慶祝（v2.12.90）：達標改播黑貓拿星星，不再播四角色影片 */
         .t8b-celebrate-overlay { position: fixed; inset: 0; z-index: 10000; background: rgba(28,24,18,.55); display: flex; align-items: center; justify-content: center; padding: 20px; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-        .t8b-celebrate-video { width: min(92vw, 560px); aspect-ratio: 16 / 9; border-radius: 16px; box-shadow: 0 16px 48px rgba(0,0,0,.4); background: #000; opacity: 0; transition: opacity .3s; display: block; }
-        .t8b-celebrate-video.t8b-ready { opacity: 1; }
-        .t8b-crew-video { width: 260px; max-width: 82%; border-radius: 14px; overflow: hidden; background: #000; flex: none; align-self: flex-start; box-shadow: 0 4px 16px rgba(30,25,15,.18); }
-        .t8b-crew-video video { width: 100%; display: block; }
+        .t8b-celebrate-cat { width: min(72vw, 280px); display: block; filter: drop-shadow(0 12px 32px rgba(0,0,0,.45)); opacity: 0; transition: opacity .3s; }
+        .t8b-celebrate-cat.t8b-ready { opacity: 1; }
+        /* 黑貓舞台（v2.12.90）：聊天室開場大貓隨機表演 */
+        .t8b-stage { width: 200px; max-width: 72%; margin: 2px auto 6px; flex: none; align-self: center; position: relative; text-align: center; }
+        .t8b-stage img { width: 100%; display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .t8b-stage-x { position: absolute; top: -6px; right: -6px; width: 26px; height: 26px; border-radius: 50%; border: none; background: rgba(30,25,15,.55); color: #fff; font-size: 13px; line-height: 1; cursor: pointer; padding: 0; }
+        .t8b-stage-hint { font-size: 11px; color: var(--label-secondary); margin-top: 2px; }
         .t8b-typing { align-self: flex-start; background: var(--card); border: 1px solid var(--separator); border-radius: 16px; border-bottom-left-radius: 5px; padding: 13px 14px; display: flex; gap: 5px; }
         .t8b-typing i { width: 6px; height: 6px; border-radius: 50%; background: #cfc8b8; animation: t8b-bounce 1.1s infinite; }
         .t8b-typing i:nth-child(2) { animation-delay: .18s; }
@@ -6199,10 +6202,10 @@
                     </div>
                     <div style="padding:12px 16px; cursor:pointer;" onclick="closeUserManual(); closeSettings(); switchTab('Today'); if (window.__t8buddy) window.__t8buddy.openSheet();">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
-                            <span style="font-size:13.5px; font-weight:600; color:var(--label);">🤖 右下角怪獸臉</span>
+                            <span style="font-size:13.5px; font-weight:600; color:var(--label);">🐈‍⬛ 右下角黑貓</span>
                             <span style="font-size:11.5px; color:var(--blue); font-weight:600;">開啟 ↗</span>
                         </div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">AI 夥伴聊天室。臉可以拖到任意位置，位置會記住。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">AI 夥伴聊天室。臉可以拖到任意位置，位置會記住。開聊天室會看到黑貓表演，點貓換動作。</div>
                     </div>
                 </div>
 
@@ -18277,7 +18280,7 @@
             var lastOpen = 0;
             try { lastOpen = parseInt(lsGet(LAST_OPEN_KEY) || '0', 10) || 0; } catch (e) {}
             lsSet(LAST_OPEN_KEY, String(Date.now()));
-            if (!greeted) { greeted = true; var la = lastOpen && (Date.now() - lastOpen) > 24 * 60 * 60 * 1000; greet(la); if (la) showCrewVideoInChat(); }
+            if (!greeted) { greeted = true; var la = lastOpen && (Date.now() - lastOpen) > 24 * 60 * 60 * 1000; greet(la); showBuddyStage(); }
             setTimeout(function () { var inp = $('t8BuddyInput'); if (inp) inp.focus(); }, 380);
         }
         function closeSheet() {
@@ -18591,7 +18594,7 @@
         function careLeft() { return careCountToday() < CARE_MAX_PER_DAY; }
         var careBumpedSeq = -1; /* 同一個泡泡只算一次關心（切頁重畫不重算） */
         function bumpCareOnce() { if (careBumpedSeq !== bubblePickSeq) { careBumpedSeq = bubblePickSeq; bumpCare(); } }
-        /* ---- 四角色影片慶祝（v2.12.14）：滿 4 小時＋滿目標時數，各一天一次 ---- */
+        /* ---- 黑貓慶祝（v2.12.90，取代 v2.12.14 四角色影片）：滿 4 小時＋滿目標時數，各一天一次 ---- */
         var CELEB_KEY = 'time8-buddy-celebrate-v1'; /* {day, four, target}，跨日重置 */
         var CELEB_FOUR_MIN = 240;
         function celebState() {
@@ -18607,24 +18610,18 @@
             if (document.querySelector('.t8b-celebrate-overlay')) return; /* 已在播就不再疊 */
             var overlay = document.createElement('div');
             overlay.className = 't8b-celebrate-overlay';
-            var video = document.createElement('video');
-            video.className = 't8b-celebrate-video';
-            video.src = 'buddy-crew.mp4';
-            video.muted = true; video.loop = true; video.playsInline = true;
-            video.setAttribute('playsinline', ''); video.setAttribute('muted', '');
-            video.preload = 'auto';
-            var closed = false, ready = false;
-            function close() { if (closed) return; closed = true; clearTimeout(autoTimer); clearTimeout(watchTimer); if (overlay.parentNode) overlay.parentNode.removeChild(overlay); }
+            var img = document.createElement('img');
+            img.className = 't8b-celebrate-cat';
+            img.src = 'buddy-milestone.webp';
+            img.alt = '一筒慶祝';
+            var closed = false;
+            function close() { if (closed) return; closed = true; clearTimeout(autoTimer); if (overlay.parentNode) overlay.parentNode.removeChild(overlay); }
             var autoTimer = setTimeout(close, 6000); /* 播約 6 秒自動關掉 */
-            var watchTimer = setTimeout(function () { if (!ready) close(); }, 4000); /* 4 秒還播不出來就安靜收掉，不留黑框 */
-            video.addEventListener('canplay', function () { ready = true; video.classList.add('t8b-ready'); });
-            video.addEventListener('error', close);
+            img.addEventListener('load', function () { img.classList.add('t8b-ready'); });
+            img.addEventListener('error', close); /* 圖出不來就安靜收掉，不留黑框 */
             overlay.addEventListener('click', close);
-            overlay.appendChild(video);
+            overlay.appendChild(img);
             document.body.appendChild(overlay);
-            var p = null;
-            try { p = video.play(); } catch (e) { close(); return; }
-            if (p && p.catch) p.catch(function () { close(); });
         }
         function checkCelebrate() {
             if (buddyReducedMotion()) return;
@@ -18644,25 +18641,36 @@
         }
         setTimeout(checkCelebrate, 3000);
         setInterval(checkCelebrate, 10000);
-        /* ---- 聊天室久未見開場影片（v2.12.14）：>24h 沒開，頂部播一次 ---- */
-        function showCrewVideoInChat() {
-            if (buddyReducedMotion()) return;
+        /* ---- 黑貓舞台（v2.12.90，取代 v2.12.14 四角色影片）：開聊天室時大貓隨機表演，點貓換動作，✕ 收掉 ---- */
+        var BUDDY_STAGE_ACTIONS = ['buddy-waking.webp', 'buddy-working.webp', 'buddy-milestone.webp'];
+        function pickStageAction(except) {
+            var pool = BUDDY_STAGE_ACTIONS.filter(function (s) { return s !== except; });
+            return pool[Math.floor(Math.random() * pool.length)];
+        }
+        function showBuddyStage() {
             var box = $('t8BuddyMsgs');
-            if (!box || box.querySelector('.t8b-crew-video')) return;
+            if (!box || box.querySelector('.t8b-stage')) return;
             var wrap = document.createElement('div');
-            wrap.className = 't8b-crew-video';
-            var video = document.createElement('video');
-            video.src = 'buddy-crew.mp4';
-            video.muted = true; video.playsInline = true;
-            video.setAttribute('playsinline', ''); video.setAttribute('muted', '');
-            video.preload = 'auto';
-            video.addEventListener('error', function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); });
-            wrap.addEventListener('click', function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); });
-            wrap.appendChild(video);
+            wrap.className = 't8b-stage';
+            var img = document.createElement('img');
+            img.alt = '一筒';
+            img.src = buddyReducedMotion() ? 'buddy.webp' : pickStageAction('');
+            img.addEventListener('error', function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); });
+            if (!buddyReducedMotion()) {
+                img.addEventListener('click', function () { img.src = pickStageAction(img.getAttribute('src')); });
+            }
+            var x = document.createElement('button');
+            x.type = 'button'; x.className = 't8b-stage-x'; x.textContent = '✕'; x.setAttribute('aria-label', '收起');
+            x.addEventListener('click', function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); });
+            wrap.appendChild(img);
+            wrap.appendChild(x);
+            if (!buddyReducedMotion()) {
+                var hint = document.createElement('div');
+                hint.className = 't8b-stage-hint';
+                hint.textContent = '點一下貓換動作';
+                wrap.appendChild(hint);
+            }
             box.insertBefore(wrap, box.firstChild);
-            var p = null;
-            try { p = video.play(); } catch (e) { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); return; }
-            if (p && p.catch) p.catch(function () { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); });
         }
         /* 記憶開話題：讀正規化的記憶（物件 {t,u,n}），優先用使用者自己說的、不是預設種子的 */
         function userMemories() {
