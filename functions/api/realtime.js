@@ -394,6 +394,42 @@ async function fetchMisQuote(symbol) {
   const row = (d && Array.isArray(d.msgArray)) ? d.msgArray[0] : null;
   return parseMisQuote(row);
 }
+/* ---- 上市收盤列解析（v2.12.91）：證交所 STOCK_DAY 單列轉事實；除權息日漲跌價差帶 "X" 前綴
+   （如 2330 2026-12-10 除息當天 "X0.00"），舊版 twNum 回 NaN、整支丟 502；X 表示漲跌不可比
+   （參考價已扣權息），改當沒給（漲跌 NaN，前端既有慣例會略過漲跌段），並標 exDiv 讓前端講明除權息 ---- */
+export function parseTwseDayRow(row, symbol, title) {
+  if (!Array.isArray(row) || row.length < 9) return null;
+  const close = twNum(row[6]);
+  if (!isFinite(close)) return null;
+  const changeRaw = String(row[7] || '').trim();
+  const exDiv = /^[A-Za-z]/.test(changeRaw);
+  const change = exDiv ? NaN : twNum(row[7]);
+  const prev = close - change;
+  const changePct = exDiv ? NaN : (prev ? Math.round(change / prev * 10000) / 100 : 0);
+  const roc = (row[0] || '').split('/');
+  const date = roc.length === 3 ? (Number(roc[0]) + 1911) + '-' + roc[1].padStart(2, '0') + '-' + roc[2].padStart(2, '0') : '';
+  let name = '';
+  const tm = (title || '').match(new RegExp(symbol + '\\s+(\\S+)'));
+  if (tm) name = tm[1];
+  return {
+    kind: 'twstock',
+    symbol,
+    name,
+    date,
+    open: twNum(row[3]),
+    high: twNum(row[4]),
+    low: twNum(row[5]),
+    close,
+    change,
+    changePct,
+    volume: twNum(row[1]),
+    turnover: twNum(row[2]),
+    trades: twNum(row[8]),
+    exDiv,
+    source: '臺灣證券交易所',
+    fetchedAt: new Date().toISOString(),
+  };
+}
 async function fetchTwstock(symbol) {
   const cached = twCache.get(symbol);
   if (cached && Date.now() - cached.at < TW_CACHE_MS) return cached.body;
@@ -416,32 +452,8 @@ async function fetchTwstock(symbol) {
     }
     throw new Error('twse no data');
   }
-  const row = d.data[d.data.length - 1];
-  const close = twNum(row[6]), change = twNum(row[7]);
-  if (!isFinite(close) || !isFinite(change)) throw new Error('twse bad row');
-  const roc = (row[0] || '').split('/');
-  const date = roc.length === 3 ? (Number(roc[0]) + 1911) + '-' + roc[1].padStart(2, '0') + '-' + roc[2].padStart(2, '0') : '';
-  let name = '';
-  const tm = (d.title || '').match(new RegExp(symbol + '\\s+(\\S+)'));
-  if (tm) name = tm[1];
-  const prev = close - change;
-  const body = {
-    kind: 'twstock',
-    symbol,
-    name,
-    date,
-    open: twNum(row[3]),
-    high: twNum(row[4]),
-    low: twNum(row[5]),
-    close,
-    change,
-    changePct: prev ? Math.round(change / prev * 10000) / 100 : 0,
-    volume: twNum(row[1]),
-    turnover: twNum(row[2]),
-    trades: twNum(row[8]),
-    source: '臺灣證券交易所',
-    fetchedAt: new Date().toISOString(),
-  };
+  const body = parseTwseDayRow(d.data[d.data.length - 1], symbol, d.title);
+  if (!body) throw new Error('twse bad row');
   twCache.set(symbol, { at: Date.now(), body });
   return body;
 }

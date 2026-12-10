@@ -17082,6 +17082,7 @@
             function hasNum(v) { return typeof v === 'number' && isFinite(v); }
             var segs = [];
             if (hasNum(data.change) && hasNum(data.changePct)) segs.push('漲跌 ' + (data.change >= 0 ? '+' : '') + fmtNum(data.change, 2) + ' 元（' + (data.changePct >= 0 ? '+' : '') + Number(data.changePct).toFixed(2) + '%）');
+            if (data.exDiv) segs.push('今日除權息，漲跌不計'); /* v2.12.91：除權息日漲跌不可比，講明原因（舊版伺服器端直接 502、問台積電收多少查不到） */
             if (hasNum(data.open) && hasNum(data.high) && hasNum(data.low)) segs.push('開盤 ' + fmtNum(data.open, 2) + '／最高 ' + fmtNum(data.high, 2) + '／最低 ' + fmtNum(data.low, 2));
             if (hasNum(data.volume)) segs.push('成交量 ' + fmtNum(data.volume / 1000, 0) + ' 張');
             if (hasNum(data.turnover)) segs.push('成交金額 ' + fmtNum(data.turnover / 100000000, 1) + ' 億元');
