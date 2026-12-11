@@ -6384,11 +6384,11 @@
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">⏰ 提醒指令</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">「提醒我 18:00 下班打卡」排提醒（也能說「提醒我 30 分鐘後……」「明天早上八點提醒我開會」（時間講前面也可以）「明天 9 點……」「週五 9 點……」「下週……」「一個月後……」「明年3月5號……」，沒講幾點預設早上 9 點，時間過了自動排明天）；重複提醒也能排：「提醒我每天晚上八點吃藥」「每週五 9 點開會」「每月5號繳費」響完自動排下一次；「我的提醒」看清單；「取消提醒：內容」取消一條、「取消全部提醒」打兩次確認全清。到時間 App 會跳通知，但 App 要開著才響。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">「提醒我 18:00 下班打卡」排提醒（也能說「提醒我 30 分鐘後……」「明天早上八點提醒我開會」（時間講前面也可以）「明天 9 點……」「週五 9 點……」「下週……」「一個月後……」「明年3月5號……」，沒講幾點預設早上 9 點，時間過了自動排明天）；重複提醒也能排：「提醒我每天晚上八點吃藥」「每週五 9 點開會」「每月5號繳費」「每個月底繳房租」響完自動排下一次；「我的提醒」看清單；「取消提醒：內容」取消一條、「取消全部提醒」打兩次確認全清。到時間 App 會跳通知，但 App 要開著才響。</div>
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">📝 記帳記事指令</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">「記一筆：午餐 120 元」隨手記帳記事（也能說「記帳：午餐120」「幫我記一下：……」）；「我記了什麼」查看全部；「這個月花了多少」自動加總，「這個月午餐花了多少」只算午餐；「刪筆記：第 N 條」或「刪筆記：內容」刪掉。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">「記一筆：午餐 120 元」隨手記帳記事（也能說「記帳：午餐120」「幫我記一下：……」「記帳：昨天午餐 120 元」補記昨天）；「我記了什麼」查看全部；「這個月花了多少」自動加總，「這個月午餐花了多少」只算午餐；「刪筆記：第 N 條」或「刪筆記：內容」刪掉。</div>
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">🌅 早安簡報與主動關心</div>
@@ -16359,7 +16359,13 @@
             for (var i = 0; i < memories.length; i++) {
                 var m = memories[i].t.trim();
                 if (m === f) return true;
-                if (f.length >= 4 && (m.indexOf(f) !== -1 || f.indexOf(m) !== -1)) return true;
+                if (f.length >= 4) {
+                    /* v2.12.92：否定句不是重複（舊版記了「喜歡喝咖啡」之後，「不喜歡喝咖啡」被子字串判重、永遠記不進去；反過來也一樣） */
+                    var idxInM = m.indexOf(f);
+                    if (idxInM !== -1 && !(idxInM > 0 && '不沒別非'.indexOf(m[idxInM - 1]) !== -1)) return true;
+                    var idxInF = f.indexOf(m);
+                    if (idxInF !== -1 && !(idxInF > 0 && '不沒別非'.indexOf(f[idxInF - 1]) !== -1)) return true;
+                }
             }
             return false;
         }
@@ -16790,7 +16796,7 @@
                 var v = parseFloat(m[1].replace(/,/g, ''));
                 if (!isFinite(v) || v <= 0) continue;
                 if (before.endsWith('/') || after.startsWith('/')) continue; /* 日期的一部分 */
-                if (/^[年月日點]/.test(after)) continue; /* 年份／日期／時間的一部分 */
+                if (/^[年月點]/.test(after) || /^日(?![幣圓元])/.test(after)) continue; /* 年份／日期／時間的一部分；v2.12.92：日幣／日圓／日元的日不是日期（舊版「10000日幣換多少台幣」金額被吃掉變 1） */
                 /* v2.12.60：阿拉伯數字後接萬／億／千要乘倍數（舊版「100萬越南盾」把金額算成 100）；
                    v2.12.63：複合金額也認得（100萬5千＝1005000、1億2千萬＝120000000、2千萬＝20000000，舊版只算頭段） */
                 if (after.startsWith('億')) {
@@ -16812,7 +16818,7 @@
             var cnRe = /[一二兩三四五六七八九十百千萬]+/g;
             while ((m = cnRe.exec(text)) !== null) {
                 var rest = text.slice(m.index + m[0].length, m.index + m[0].length + 8);
-                if (/^[年月點天週]/.test(rest) || /^日(?![圓幣])/.test(rest)) continue; /* 日圓／日幣的日不是日期 */
+                if (/^[年月點天週]/.test(rest) || /^日(?![圓幣元])/.test(rest)) continue; /* 日圓／日幣／日元的日不是日期（v2.12.92 補日元） */
                 var nearCurrency = FX_CURRENCIES.some(function (c) { return c.names.some(function (n) { return rest.indexOf(n) !== -1; }); })
                     || /\b(USD|JPY|EUR|CNY|GBP|HKD|AUD|KRW|SGD|CAD|THB|NZD|CHF|PHP|VND|MYR|IDR|TWD|RMB|NTD)\b/i.test(rest) || /^[元塊]/.test(rest); /* v2.12.60：新貨幣代碼也算靠近 */
                 if (!/[萬千百]$/.test(m[0]) && !nearCurrency) continue;
@@ -17530,9 +17536,14 @@
                 var notes = loadNotes();
                 if (notes.some(function (x) { return x.text === note; })) return '這條已經記過了：「' + note + '」。';
                 if (notes.length >= NOTE_MAX) return '筆記滿了（最多 ' + NOTE_MAX + ' 條），先刪一條再記。打「我記了什麼」看看。';
-                notes.push({ id: Date.now(), text: note, createdAt: Date.now() });
+                /* v2.12.92：開頭講昨天／前天就補記到那一天（舊版記成今天，問「昨天花了多少」說沒記、今天的總額還被灌水） */
+                var noteDayM = note.match(/^(昨天|昨日|前天)/);
+                var noteDayOffset = noteDayM ? (noteDayM[1] === '前天' ? 2 : 1) : 0;
+                var noteCreated = new Date();
+                if (noteDayOffset) noteCreated.setDate(noteCreated.getDate() - noteDayOffset);
+                notes.push({ id: Date.now(), text: note, createdAt: noteCreated.getTime() });
                 saveNotes(notes);
-                return '記好了：「' + note + '」。打「我記了什麼」可以隨時查看。';
+                return '記好了' + (noteDayOffset ? '（記在' + (noteDayOffset === 2 ? '前天' : '昨天') + '）' : '') + '：「' + note + '」。打「我記了什麼」可以隨時查看。';
             }
             if (/^我記了什麼[？?！!。.\s]*$/.test(text) || /^我的筆記[？?！!。.\s]*$/.test(text) || /^(看筆記|查筆記|筆記)[？?！!。.\s]*$/.test(text)) { /* v2.12.60：句尾標點也算；v2.12.68：「看筆記」也算 */
                 var mine2 = loadNotes();
@@ -17709,11 +17720,21 @@
             s = s.replace(/提醒我/g, '').replace(/^(幫我)?(設|設定|排)(個)?提醒/, '').trim(); /* v2.12.86：時間在前講法的「提醒我」在句中，先剝掉再解析（舊版事由變「提醒我開會」） */
             var m, at, rest, moved = false;
             /* v2.12.68：重複提醒（舊版「每天晚上八點吃藥」只排一次、事由還變「每天吃藥」）；先認重複型態、剝掉「每…」再走原有時間分支排第一次 */
-            var repeat = null, repeatDay = null, repeatMonth = null;
+            var repeat = null, repeatDay = null, repeatMonth = null, repeatMonthEnd = false;
             if (/每(天|日)/.test(s)) { repeat = 'daily'; s = s.replace(/每(天|日)/, ''); }
             else if (/每(週|星期|禮拜)/.test(s)) { repeat = 'weekly'; s = s.replace(/每(?=週|星期|禮拜)/, ''); }
-            else if (/每(個)?月/.test(s)) { repeat = 'monthly'; s = s.replace(/每(個)?月/, ''); }
-            else if (/每年/.test(s)) { repeat = 'yearly'; s = s.replace(/每年/, ''); }
+            else if (/每(個)?月/.test(s)) {
+                repeat = 'monthly';
+                /* v2.12.92：「每個月底／每個月最後一天」也認得（舊版剝掉「每個月」只剩「底」，排不了或排成今天、事由還帶「底」；「每月月底」舊版可排）——正規化成「月底」走既有分支，錨點日固定 31（2 月夾 28、3 月回 31） */
+                if (/每(個)?月\s*(底|最後[一1]天)/.test(s)) { repeatMonthEnd = true; s = s.replace(/每(個)?月\s*(底|最後[一1]天)/, '月底'); } /* normalizeCnTime 會先把「最後一天」轉成「最後1天」，兩種都要收 */
+                else s = s.replace(/每(個)?月/, '');
+            }
+            else if (/每年/.test(s)) {
+                repeat = 'yearly';
+                /* v2.12.92：「每年年底／年終」也認得（舊版排不了）——正規化成 12月31日走既有日期分支 */
+                if (/每年\s*(年底|年終)/.test(s)) s = s.replace(/每年\s*(年底|年終)/, '12月31日');
+                else s = s.replace(/每年/, '');
+            }
             function clockToday(h, min, dayOffset) {
                 var d = new Date(now);
                 if (dayOffset) d.setDate(d.getDate() + dayOffset);
@@ -17954,7 +17975,7 @@
                 .replace(/^的時候\s*/, '').replace(/的時候$/, '').replace(/^的\s*/, '') /* 「的時候」先剝、「的」後剝（反過來會把「的時候開會」剝成「時候開會」） */
                 .replace(/^[，。、；：\s]+|[，。、；：\s]+$/g, ''); /* v2.12.63：「9點的時候開會」事由不再帶「的時候」；各分支分鐘的「分」可省略（8點15 也認得，舊版事由變「15開會」） */
             if (!rest) return { error: '提醒你什麼？例如「提醒我 18:00 下班打卡」。' };
-            if (repeat === 'monthly') repeatDay = new Date(at).getDate(); /* v2.12.68：月重複的錨點日（1/31→2/28→3/31 不漂移） */
+            if (repeat === 'monthly') repeatDay = repeatMonthEnd ? 31 : new Date(at).getDate(); /* v2.12.68：月重複的錨點日（1/31→2/28→3/31 不漂移）；v2.12.92：月底型固定錨 31，2 月排的月底提醒下個月也回月底 */
             if (repeat === 'yearly') { repeatDay = new Date(at).getDate(); repeatMonth = new Date(at).getMonth(); }
             return { at: at, text: rest, moved: moved, repeat: repeat, repeatDay: repeatDay, repeatMonth: repeatMonth };
         }
