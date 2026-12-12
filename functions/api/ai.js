@@ -279,6 +279,19 @@ export function finishReply(s) {
   if (last >= 0 && last + 1 >= text.length * 0.6) return text.slice(0, last + 1);
   return text;
 }
+// v2.12.94：模型偶爾暴走重複不可見字元（2026-12-13 探測實錄：回覆尾巴 💪🏽 後面跟了幾十個變體選擇符，
+// 畫面上是一長串怪字、還會污染下一輪上下文）——連續重複的變體選擇符／ZWJ／膚色修飾收成一個、
+// 標點連打上限 4 個、同一個 emoji 連打上限 6 個，正常講法（❤️／！！！／😂😂😂）不動
+export function cleanReply(s) {
+  if (!s) return s;
+  return s
+    .replace(/([\uFE0E\uFE0F])\1+/g, '$1')
+    .replace(/\u200D{2,}/g, '\u200D')
+    .replace(/([\u{1F3FB}-\u{1F3FF}])\1+/gu, '$1')
+    .replace(/([\u{1F3FB}-\u{1F3FF}])[\uFE0E\uFE0F]/gu, '$1') /* 膚色後面接變體選擇符是無效序列（暴走殘留），拿掉 */
+    .replace(/([。！？~～])\1{4,}/g, '$1$1$1$1')
+    .replace(/(\p{Extended_Pictographic}\uFE0F?)\1{6,}/gu, (m, e) => e.repeat(6));
+}
 export function trimToSentence(s) {
   const text = (s || '').trimEnd();
   let last = -1;
@@ -411,11 +424,11 @@ export async function onRequestPost(context) {
   let result = null;
   if (env.AI) {
     result = await callWorkersAI(env.AI, payload);
-    if (result.reply) return json({ reply: toTraditional(result.reply) });
+    if (result.reply) return json({ reply: toTraditional(cleanReply(result.reply)) });
   }
   if (!apiKey) return json({ error: 'AI 暫時沒回應，請稍後再試', detail: (result && result.detail) || 'no upstream' }, 502);
   result = await callUpstream(apiKey, payload);
-  if (result.reply) return json({ reply: toTraditional(result.reply) });
+  if (result.reply) return json({ reply: toTraditional(cleanReply(result.reply)) });
   return json({ error: result.error, detail: result.detail || '' }, result.status);
 }
 

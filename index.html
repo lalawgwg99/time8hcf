@@ -6385,11 +6385,11 @@
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">⏰ 提醒指令</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">「提醒我 18:00 下班打卡」排提醒（也能說「提醒我 30 分鐘後……」「明天早上八點提醒我開會」（時間講前面也可以）「明天 9 點……」「週五 9 點……」「下週……」「一個月後……」「明年3月5號……」，沒講幾點預設早上 9 點，時間過了自動排明天）；重複提醒也能排：「提醒我每天晚上八點吃藥」「每週五 9 點開會」「每月5號繳費」「每個月底繳房租」響完自動排下一次；「我的提醒」看清單；「取消提醒：內容」取消一條、「取消全部提醒」打兩次確認全清。到時間 App 會跳通知，但 App 要開著才響。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">「提醒我 18:00 下班打卡」排提醒（也能說「提醒我 30 分鐘後……」「明天早上八點提醒我開會」（時間講前面也可以）「明天 9 點……」「週五 9 點……」「下週……」「一個月後……」「明年3月5號……」，沒講幾點預設早上 9 點，時間過了自動排明天）；重複提醒也能排：「提醒我每天晚上八點吃藥」「每個星期五 9 點開會」「每月5號繳費」「每個月底繳房租」響完自動排下一次；「我的提醒」（或「待辦清單」）看清單；「取消提醒：內容」取消一條、「取消全部提醒」打兩次確認全清。到時間 App 會跳通知，但 App 要開著才響。</div>
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">📝 記帳記事指令</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">「記一筆：午餐 120 元」隨手記帳記事（也能說「記帳：午餐120」「幫我記一下：……」「記帳：昨天午餐 120 元」補記昨天）；「我記了什麼」查看全部；「這個月花了多少」自動加總，「這個月午餐花了多少」只算午餐；「刪筆記：第 N 條」或「刪筆記：內容」刪掉。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">「記一筆：午餐 120 元」隨手記帳記事（也能說「記帳 午餐120」「記一下午餐120元」「午餐花了150」「記帳：昨天午餐 120 元」補記昨天）；「我記了什麼」查看全部；「這個月花了多少」自動加總，「這個月午餐花了多少」只算午餐；「刪筆記：第 N 條」或「刪筆記：內容」刪掉。</div>
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">🌅 早安簡報與主動關心</div>
@@ -17471,7 +17471,7 @@
             /* v2.12.86：時間講前面（「明天早上八點提醒我開會」）與「幫我設提醒……」也進本地指令（舊版只認句首「提醒我」、這兩種講法落回 AI、模型會假裝排好了其實沒排）；「提醒我嗎」是問句不排 */
             var isRemindCmd = (/^提醒我/.test(text) && !/^提醒我[嗎？?]/.test(text))
                 || /^(幫我)?(設|設定|排)(個)?提醒/.test(text)
-                || (/提醒我/.test(text) && /(明天|後天|今天|今晚|今早|早上|上午|下午|晚上|中午|凌晨|傍晚|明早|明晚|\d+\s*(點|:|：|分鐘|小時)|週|星期|禮拜|月底|月初|號)/.test(text));
+                || (/提醒我/.test(text) && /(明天|後天|今天|今晚|今早|早上|上午|下午|晚上|中午|凌晨|傍晚|明早|明晚|\d+\s*(點|:|：|分鐘|小時)|週|星期|禮拜|月底|月初|號|半\s*(個)?\s*小?時後|[一二兩三四五六七八九十\d]+\s*(個)?\s*(分鐘|分|小時|天|週|星期|禮拜|個月|月|年)後)/.test(text)); /* v2.12.94：「半小時後／兩小時後／三天後／一個月後提醒我……」也進本地（舊版解析得到卻被門擋下、落回 AI 假裝排好） */
             if (isRemindCmd) {
                 var r = parseReminder(text);
                 if (r.error) return r.error;
@@ -17488,7 +17488,7 @@
                 saveReminders(list);
                 return '好，⏰ ' + (r.repeat ? fmtRepeatLabel({ at: r.at, repeat: r.repeat, repeatDay: r.repeatDay, repeatMonth: r.repeatMonth }) : fmtRemindTime(r.at)) + '提醒你「' + r.text + '」' + ((r.moved && !r.repeat) ? '（這個時間今天已經過了，幫你排明天）' : '') + (r.repeat ? '（重複提醒，響完自動排下一次；取消打「取消提醒：內容」）' : '') + '。到時間 App 會跳通知，記得把 App 開著。';
             }
-            if (/^我的提醒[？?！!。.\s]*$/.test(text) || /^提醒列表[？?！!。.\s]*$/.test(text) || /^(我有什麼提醒|有什麼提醒|提醒清單|提醒有哪些|我的提醒清單)[？?！!。.\s]*$/.test(text)) { /* v2.12.60：句尾標點也算；v2.12.68：「提醒列表」也算；v2.12.86：「我有什麼提醒／提醒清單」也算（舊版落回 AI 瞎答） */
+            if (/^我的提醒[？?！!。.\s]*$/.test(text) || /^提醒列表[？?！!。.\s]*$/.test(text) || /^(我有什麼提醒|有什麼提醒|提醒清單|提醒有哪些|我的提醒清單|我有什麼待辦|有什麼待辦|待辦清單|我的待辦|待辦有哪些)[？?！!。.\s]*$/.test(text)) { /* v2.12.60：句尾標點也算；v2.12.68：「提醒列表」也算；v2.12.86：「我有什麼提醒／提醒清單」也算（舊版落回 AI 瞎答）；v2.12.94：「我有什麼待辦／待辦清單」也算 */
                 var mine = pruneReminders(loadReminders()).filter(function (x) { return !x.done; });
                 mine.sort(function (a, b) { return a.at - b.at; });
                 if (!mine.length) return '目前沒有排好的提醒。打「提醒我 18:00 ……」就能排一個。';
@@ -17528,8 +17528,9 @@
             }
             /* ---- 記帳／記事（v2.12.10）：本地指令，不走 AI、不花額度 ---- */
             var noteM = text.match(/^記一筆[：:]\s*(.+)$/) || text.match(/^記一筆\s+(.+)$/)
-                || text.match(/^記帳[：:]\s*(.+)$/) || text.match(/^幫我記(?:一下|一筆)?[：:]\s*(.+)$/) || text.match(/^幫我記(?:一下|一筆)\s+(.+)$/) || text.match(/^記一下[：:]\s*(.+)$/); /* v2.12.86：「記帳：午餐120／幫我記一下：……」也收（舊版落回 AI、記了個寂寞） */
-            if (!noteM) { var bareNote = text.match(/^記一筆(.+)$/); if (bareNote && bareNote[1].trim().length >= 2) noteM = bareNote; } /* v2.12.60：免冒號也收 */
+                || text.match(/^記帳[：:]\s*(.+)$/) || text.match(/^記帳\s+(.+)$/) || text.match(/^幫我記(?:一下|一筆)?[：:]\s*(.+)$/) || text.match(/^幫我記(?:一下|一筆)\s+(.+)$/) || text.match(/^記一下[：:]\s*(.+)$/) || text.match(/^記一下\s+(.+)$/); /* v2.12.86：「記帳：午餐120／幫我記一下：……」也收（舊版落回 AI、記了個寂寞）；v2.12.94：「記帳 午餐120」空格版也收 */
+            if (!noteM) { var bareNote = text.match(/^記一筆(.+)$/) || text.match(/^記一下(.+)$/) || text.match(/^幫我記(?:一下|一筆)(.+)$/) || text.match(/^記帳(.+)$/); if (bareNote && bareNote[1].trim().length >= 2 && !/^(嗎|總計|統計|多少)/.test(bareNote[1].trim())) noteM = bareNote; } /* v2.12.60：免冒號也收；v2.12.94：「記一下午餐120元／幫我記一下晚餐200元／記帳午餐120」裸寫也收（記帳總計／統計是彙總、不劫走） */
+            if (!noteM && /花了\s*[\d,]+(?:\.\d+)?\s*(萬|千)?\s*(元|塊)?/.test(text) && !/多少|時間|工時|多久|心思|力氣/.test(text) && text.length <= 40) noteM = [text, text]; /* v2.12.94：「午餐花了150／花了80買咖啡」直接記一筆（舊版落回 AI、記了個寂寞；花了多少是彙總、不劫走） */
             if (noteM) {
                 m = noteM;
                 var note = m[1].trim();
@@ -17597,6 +17598,9 @@
                 var catKey = text.replace(/去年|今年|本年|上個月|上月|這個月|本月|這月|前天|昨天|昨日|今天|今日|上週|上禮拜|上星期|這週|本週|這禮拜|這個禮拜|這星期|這個星期|本星期/g, '')
                     .replace(/花了多少|花費統計|花費總計|支出統計|記帳統計|記帳總計|總共花|支出多少|花費多少|總支出|總花費|花多少/g, '')
                     .replace(/^[我我的在\s，。、；：]+|[的\s，。、；：]+$/g, '').trim();
+                catKey = catKey.replace(/[呢啊呀嗎？?！!。]+$/, ''); /* v2.12.94：句尾語氣詞不是分類（「花多少錢呢」舊版分類變「錢呢」） */
+                if (catKey === '錢') catKey = ''; /* v2.12.94：「花了多少錢」的錢不是分類（舊版回「沒有記到『錢』的花費」） */
+                else if (catKey.length >= 3 && /錢$/.test(catKey)) catKey = catKey.slice(0, -1); /* 「午餐花了多少錢」分類是午餐；零錢（2 字）不剝 */
                 if (catKey.length > 10) catKey = ''; /* 關鍵字太長多半是整句話，退回全部加總 */
                 var scoped = loadNotes().filter(function (x) { return x.createdAt >= fromTs && x.createdAt < toTs; });
                 if (catKey) scoped = scoped.filter(function (x) { return x.text.indexOf(catKey) !== -1; });
@@ -17723,7 +17727,7 @@
             /* v2.12.68：重複提醒（舊版「每天晚上八點吃藥」只排一次、事由還變「每天吃藥」）；先認重複型態、剝掉「每…」再走原有時間分支排第一次 */
             var repeat = null, repeatDay = null, repeatMonth = null, repeatMonthEnd = false;
             if (/每(天|日)/.test(s)) { repeat = 'daily'; s = s.replace(/每(天|日)/, ''); }
-            else if (/每(週|星期|禮拜)/.test(s)) { repeat = 'weekly'; s = s.replace(/每(?=週|星期|禮拜)/, ''); }
+            else if (/每(個)?(週|星期|禮拜)/.test(s)) { repeat = 'weekly'; s = s.replace(/每(個)?(?=週|星期|禮拜)/, ''); } /* v2.12.94：「每個星期五／每個禮拜五／每個週五」也認重複（舊版只排一次、事由還帶「每個」） */
             else if (/每(個)?月/.test(s)) {
                 repeat = 'monthly';
                 /* v2.12.92：「每個月底／每個月最後一天」也認得（舊版剝掉「每個月」只剩「底」，排不了或排成今天、事由還帶「底」；「每月月底」舊版可排）——正規化成「月底」走既有分支，錨點日固定 31（2 月夾 28、3 月回 31） */
