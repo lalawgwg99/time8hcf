@@ -4754,9 +4754,10 @@
         .t8b-msg-sys { align-self: center; background: var(--fill-secondary); color: var(--label-tertiary); font-size: 12px; border-radius: 999px; padding: 6px 13px; max-width: 92%; text-align: center; }
         .t8b-msg a { color: var(--blue); text-decoration: underline; word-break: break-all; } /* v2.12.68：回覆裡的新聞連結可點（舊版是純文字、點不了） */
         /* 黑貓慶祝（v2.12.90）：達標改播黑貓拿星星，不再播四角色影片 */
-        .t8b-celebrate-overlay { position: fixed; inset: 0; z-index: 10000; background: rgba(28,24,18,.55); display: flex; align-items: center; justify-content: center; padding: 20px; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+        .t8b-celebrate-overlay { position: fixed; inset: 0; z-index: 10000; background: rgba(28,24,18,.55); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 20px; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
         .t8b-celebrate-cat { width: min(72vw, 280px); display: block; filter: drop-shadow(0 12px 32px rgba(0,0,0,.45)); opacity: 0; transition: opacity .3s; }
         .t8b-celebrate-cat.t8b-ready { opacity: 1; }
+        .t8b-celebrate-text { color: #fff; font-size: 22px; font-weight: 700; text-align: center; text-shadow: 0 2px 12px rgba(0,0,0,.5); }
         /* 黑貓舞台（v2.12.90）：聊天室開場大貓隨機表演 */
         .t8b-stage { width: 200px; max-width: 72%; margin: 2px auto 6px; flex: none; align-self: center; position: relative; text-align: center; }
         .t8b-stage img { width: 100%; display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -18616,7 +18617,9 @@
         function careLeft() { return careCountToday() < CARE_MAX_PER_DAY; }
         var careBumpedSeq = -1; /* 同一個泡泡只算一次關心（切頁重畫不重算） */
         function bumpCareOnce() { if (careBumpedSeq !== bubblePickSeq) { careBumpedSeq = bubblePickSeq; bumpCare(); } }
-        /* ---- 黑貓慶祝（v2.12.90，取代 v2.12.14 四角色影片）：滿 4 小時＋滿目標時數，各一天一次 ---- */
+        /* ---- 黑貓慶祝（v2.12.90，取代 v2.12.14 四角色影片）：滿 4 小時＋滿目標時數，各一天一次 ----
+           v2.12.93：減少動態效果不再整組擋掉（榮德手機有開，舊版永遠看不到），改靜態黑貓＋文字照跳；
+           圖真的載入顯示成功才記「已慶祝」（舊版先記後載，載入失敗就被吃掉）；關閉後夥伴泡泡補講一句，錯過畫面也看得到。 */
         var CELEB_KEY = 'time8-buddy-celebrate-v1'; /* {day, four, target}，跨日重置 */
         var CELEB_FOUR_MIN = 240;
         function celebState() {
@@ -18627,26 +18630,49 @@
             return { day: careDayStr(new Date()), four: false, target: false };
         }
         function saveCelebState(s) { try { lsSet(CELEB_KEY, JSON.stringify(s)); } catch (e) {} }
-        function showCelebrateVideo() {
-            if (buddyReducedMotion()) return;
+        var celebFailAt = 0; /* 圖載入失敗的時間，60 秒內不重試，避免黑框閃爍 */
+        function celebrateBubble(text) {
+            var el = $('t8BuddyBubble');
+            if (!el) return;
+            bubbleCat = 'celebrate'; /* 非 work/weather，工時 tick 不會覆寫；下次輪換才換掉 */
+            bubbleCatAt = Date.now();
+            el.textContent = text;
+            el.classList.remove('t8b-bubble-hidden');
+            if (bubbleHideTimer) clearTimeout(bubbleHideTimer);
+            bubbleHideTimer = setTimeout(hideBubble, 15000); /* 補講露 15 秒，錯過慶祝畫面也看得到 */
+        }
+        function showCelebrateVideo(hitTarget, onShown) {
             if (document.querySelector('.t8b-celebrate-overlay')) return; /* 已在播就不再疊 */
+            var reduced = buddyReducedMotion();
+            var text = hitTarget ? '今天達標了，辛苦了 🎉' : '滿 4 小時啦，起來動一動 🎉';
             var overlay = document.createElement('div');
             overlay.className = 't8b-celebrate-overlay';
             var img = document.createElement('img');
             img.className = 't8b-celebrate-cat';
-            img.src = 'buddy-milestone.webp';
+            if (reduced) img.style.transition = 'none'; /* 減動效：不淡入、靜態圖 */
+            img.src = reduced ? 'buddy.webp' : 'buddy-milestone.webp'; /* 減動效用靜態黑貓，不播動畫 */
             img.alt = '一筒慶祝';
-            var closed = false;
-            function close() { if (closed) return; closed = true; clearTimeout(autoTimer); if (overlay.parentNode) overlay.parentNode.removeChild(overlay); }
-            var autoTimer = setTimeout(close, 6000); /* 播約 6 秒自動關掉 */
-            img.addEventListener('load', function () { img.classList.add('t8b-ready'); });
-            img.addEventListener('error', close); /* 圖出不來就安靜收掉，不留黑框 */
-            overlay.addEventListener('click', close);
+            var caption = document.createElement('div');
+            caption.className = 't8b-celebrate-text';
+            caption.textContent = text;
+            var closed = false, shown = false;
+            function markShown() { if (!shown) { shown = true; if (onShown) onShown(); } }
+            function close(byTap) {
+                if (closed) return; closed = true; clearTimeout(autoTimer);
+                if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+                if (!shown && !byTap) celebFailAt = Date.now(); /* 圖沒載出來就被自動關：不算慶祝過，60 秒後再試 */
+                if (shown) celebrateBubble(text);
+            }
+            var autoTimer = setTimeout(function () { close(false); }, 6000); /* 播約 6 秒自動關掉 */
+            img.addEventListener('load', function () { img.classList.add('t8b-ready'); markShown(); });
+            img.addEventListener('error', function () { celebFailAt = Date.now(); close(false); }); /* 圖出不來就安靜收掉，不留黑框、也不記已慶祝 */
+            overlay.addEventListener('click', function () { markShown(); close(true); }); /* 使用者親手關掉＝看到了，記下來不再重跳 */
             overlay.appendChild(img);
+            overlay.appendChild(caption);
             document.body.appendChild(overlay);
         }
         function checkCelebrate() {
-            if (buddyReducedMotion()) return;
+            if (Date.now() - celebFailAt < 60000) return; /* 上次圖載入失敗，冷卻 60 秒再試 */
             if (typeof document !== 'undefined' && document.visibilityState && document.visibilityState !== 'visible') return;
             var d;
             try { d = getTodayData(); } catch (e) { return; }
@@ -18658,8 +18684,8 @@
             if (!hitTarget && !hitFour) return;
             if (hitTarget) s.target = true;
             if (hitFour) s.four = true;
-            saveCelebState(s); /* 同一次兩個都到（例如目標就是 4 小時）：只播一次，兩個都記下來 */
-            showCelebrateVideo();
+            /* 同一次兩個都到（例如目標就是 4 小時）：只播一次，兩個都記下來；v2.12.93 改圖顯示成功才存檔 */
+            showCelebrateVideo(hitTarget, function () { saveCelebState(s); });
         }
         setTimeout(checkCelebrate, 3000);
         setInterval(checkCelebrate, 10000);
