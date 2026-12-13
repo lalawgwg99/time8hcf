@@ -6380,7 +6380,7 @@
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">⏰ 提醒指令</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">「提醒我 18:00 下班打卡」排提醒（也能說「提醒我 30 分鐘後……」「明天早上八點提醒我開會」（時間講前面也可以）「明天 9 點……」「週五 9 點……」「下週……」「一個月後……」「明年3月5號……」，沒講幾點預設早上 9 點，時間過了自動排明天）；重複提醒也能排：「提醒我每天晚上八點吃藥」「每個星期五 9 點開會」「每月5號繳費」「每個月底繳房租」響完自動排下一次；「我的提醒」（或「待辦清單」）看清單；「取消提醒：內容」取消一條、「取消全部提醒」打兩次確認全清。到時間 App 會跳通知，但 App 要開著才響。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">「提醒我 18:00 下班打卡」排提醒（也能說「提醒我 30 分鐘後……」「明天早上八點提醒我開會」（時間講前面也可以）「明天 9 點……」「週五 9 點……」「下週……」「一個月後……」「明年3月5號……」，沒講幾點預設早上 9 點，時間過了自動排明天）；重複提醒也能排：「提醒我每天晚上八點吃藥」「每個星期五 9 點開會」「每月5號繳費」「每個月底繳房租」響完自動排下一次；「我的提醒」（或「待辦清單」）看清單；「取消提醒：內容」取消一條、「取消全部提醒」打兩次確認全清。到時間 App 裡會跳提醒，但 App 要開著才響。</div>
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">📝 記帳記事指令</div>
@@ -6409,10 +6409,6 @@
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">⏱️ 兩個提醒分鐘數</div>
                         <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">「連續專注提醒」：連續工作滿幾分鐘提醒你休息（預設 120 分）。「休息結束提醒」：休息滿幾分鐘提醒你回來（預設 20 分）。</div>
-                    </div>
-                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
-                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">🔔 系統推播通知</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">按「檢查權限」並允許通知，手機鎖定畫面也收得到工作／休息提醒。</div>
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">🤖 AI 夥伴設定</div>
@@ -6970,16 +6966,6 @@
                                 style="width:68px; text-align:right; background:var(--fill); color:var(--label); border:0.5px solid var(--separator); border-radius:8px; padding:5px 8px; font-size:15px; font-weight:600; font-family:inherit; outline:none;" value="20">
                             <span style="font-size:13px; color:var(--label-tertiary);">分鐘</span>
                         </div>
-                    </div>
-                    <div class="p-4 flex items-center justify-between" style="border-bottom:0.5px solid var(--separator);">
-                        <div style="display:flex; flex-direction:column; gap:2px;">
-                            <label style="font-size:14.5px; color:var(--label); font-weight:500;">系統推播通知</label>
-                            <span style="font-size:11.5px; color:var(--label-tertiary);">支援鎖定畫面與跨頁推播</span>
-                        </div>
-                        <button type="button" onclick="handleNotificationToggle()" id="notificationStatusBtn"
-                            style="font-size:12px; font-weight:600; padding:4px 10px; border-radius:999px; border:none; cursor:pointer; font-family:inherit; transition:all 0.2s;">
-                            檢查權限
-                        </button>
                     </div>
                     <div class="p-4 flex items-center justify-between">
                         <div style="display:flex; flex-direction:column; gap:2px;">
@@ -9418,7 +9404,7 @@
             } catch (e) { }
         }
 
-        function showZenCapsuleNotification({ title, message, emoji = '🌿', duration = 3500, pushToSystem = false }) {
+        function showZenCapsuleNotification({ title, message, emoji = '🌿', duration = 3500 }) {
             const capsule = document.getElementById('zenDynamicCapsule');
             if (capsule) {
                 const emojiEl = document.getElementById('zenCapsuleEmoji');
@@ -9441,31 +9427,6 @@
                 }, duration);
             }
 
-            // 僅在明確需要系統推播（如背景超時鬧鐘/達標）且非純站內操作時，才發送至手機通知中心
-            if (pushToSystem) {
-                try {
-                    if (window.Notification && Notification.permission === 'granted') {
-                        if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-                            navigator.serviceWorker.ready.then(reg => {
-                                reg.showNotification(`${emoji} ${title}`, {
-                                    body: message,
-                                    icon: './favicon.ico',
-                                    badge: './favicon.ico',
-                                    vibrate: [100, 50, 100],
-                                    tag: 'time8-alarm',
-                                    renotify: true
-                                });
-                            }).catch(() => {
-                                new Notification(`${emoji} ${title}`, { body: message, icon: './favicon.ico' });
-                            });
-                        } else {
-                            new Notification(`${emoji} ${title}`, { body: message, icon: './favicon.ico' });
-                        }
-                    }
-                } catch (e) {
-                    console.log('System notification note:', e);
-                }
-            }
         }
 
         function dismissZenCapsule() {
@@ -9477,13 +9438,13 @@
             }
         }
 
+        /* v2.12.96：系統推播通知整組移除（榮德說太多餘），提醒只跳 App 內膠囊＋提示音 */
         function triggerAlarm(title, body, emoji = '⏰') {
             showZenCapsuleNotification({
                 emoji: emoji,
                 title: title,
                 message: body,
-                duration: 4000,
-                pushToSystem: true
+                duration: 4000
             });
         }
 
@@ -10504,18 +10465,6 @@
             } catch (e) { console.error(e); }
         }
 
-        async function requestNotificationPermission() {
-            if (!("Notification" in window)) {
-                showReminder("此裝置不支援通知功能", 'rest');
-                return;
-            }
-            if (Notification.permission === "default") {
-                try {
-                    const permission = await Notification.requestPermission();
-                } catch (error) { console.error(error); }
-            }
-        }
-
         function showReminder(message, type = 'work') {
             showZenCapsuleNotification({
                 title: '提示',
@@ -10716,40 +10665,6 @@
                 return;
             }
             syncRemoteCalendar(urlToSync);
-        }
-
-        function updateNotificationStatusBtn() {
-            const btn = document.getElementById('notificationStatusBtn');
-            if (!btn) return;
-            if (!('Notification' in window)) {
-                btn.textContent = '不支援';
-                btn.style.cssText = 'font-size:11.5px; font-weight:600; color:var(--label-tertiary); background:var(--fill); border:none; padding:4px 10px; border-radius:999px; cursor:default;';
-                btn.disabled = true;
-            } else if (Notification.permission === 'granted') {
-                btn.textContent = '已開啟 ✓';
-                btn.style.cssText = 'font-size:11.5px; font-weight:600; color:var(--green); background:rgba(77,122,82,0.12); border:none; padding:4px 10px; border-radius:999px; cursor:default;';
-            } else if (Notification.permission === 'denied') {
-                btn.textContent = '已停用 ⚠️';
-                btn.style.cssText = 'font-size:11.5px; font-weight:600; color:var(--red); background:rgba(217,83,79,0.12); border:none; padding:4px 10px; border-radius:999px; cursor:default;';
-            } else {
-                btn.textContent = '點擊開啟 🔔';
-                btn.style.cssText = 'font-size:11.5px; font-weight:600; color:var(--blue); background:rgba(90,138,122,0.14); border:none; padding:4px 10px; border-radius:999px; cursor:pointer;';
-            }
-        }
-
-        async function handleNotificationToggle() {
-            if (!('Notification' in window)) {
-                showReminder("此瀏覽器不支援通知功能", 'rest');
-                return;
-            }
-            if (Notification.permission === 'default') {
-                try {
-                    await Notification.requestPermission();
-                } catch (e) {}
-            } else if (Notification.permission === 'denied') {
-                showReminder("請至手機「設定」中允許 Safari / PWA 通知", 'rest');
-            }
-            updateNotificationStatusBtn();
         }
 
         // ===== v2.12.48 版面切換（經典版預設 / J5 留白分色測試） =====
@@ -11033,7 +10948,6 @@
             document.getElementById('workReminderInput').value = appSettings.workReminderMinutes || 120;
             document.getElementById('restReminderInput').value = appSettings.restReminderMinutes || 20;
             document.getElementById('targetHoursInput').value = appSettings.targetHours || 8;
-            updateNotificationStatusBtn();
             updateDailyRitualToggleUI();
             if (typeof updateLayoutPickerUI === 'function') updateLayoutPickerUI();
 
@@ -17481,7 +17395,7 @@
                 if (pendingCount >= REM_MAX) return '提醒排太多了（最多 ' + REM_MAX + ' 條），先取消一條再排。打「我的提醒」看看。';
                 list.push({ id: Date.now(), text: r.text, at: r.at, done: false, createdAt: Date.now(), repeat: r.repeat || null, repeatDay: r.repeatDay || null, repeatMonth: (typeof r.repeatMonth === 'number' ? r.repeatMonth : null) });
                 saveReminders(list);
-                return '好，⏰ ' + (r.repeat ? fmtRepeatLabel({ at: r.at, repeat: r.repeat, repeatDay: r.repeatDay, repeatMonth: r.repeatMonth }) : fmtRemindTime(r.at)) + '提醒你「' + r.text + '」' + ((r.moved && !r.repeat) ? '（這個時間今天已經過了，幫你排明天）' : '') + (r.repeat ? '（重複提醒，響完自動排下一次；取消打「取消提醒：內容」）' : '') + '。到時間 App 會跳通知，記得把 App 開著。';
+                return '好，⏰ ' + (r.repeat ? fmtRepeatLabel({ at: r.at, repeat: r.repeat, repeatDay: r.repeatDay, repeatMonth: r.repeatMonth }) : fmtRemindTime(r.at)) + '提醒你「' + r.text + '」' + ((r.moved && !r.repeat) ? '（這個時間今天已經過了，幫你排明天）' : '') + (r.repeat ? '（重複提醒，響完自動排下一次；取消打「取消提醒：內容」）' : '') + '。到時間 App 裡會跳提醒，記得把 App 開著。';
             }
             if (/^我的提醒[？?！!。.\s]*$/.test(text) || /^提醒列表[？?！!。.\s]*$/.test(text) || /^(我有什麼提醒|有什麼提醒|提醒清單|提醒有哪些|我的提醒清單|我有什麼待辦|有什麼待辦|待辦清單|我的待辦|待辦有哪些)[？?！!。.\s]*$/.test(text)) { /* v2.12.60：句尾標點也算；v2.12.68：「提醒列表」也算；v2.12.86：「我有什麼提醒／提醒清單」也算（舊版落回 AI 瞎答）；v2.12.94：「我有什麼待辦／待辦清單」也算 */
                 var mine = pruneReminders(loadReminders()).filter(function (x) { return !x.done; });
@@ -17646,7 +17560,7 @@
             return best;
         }
 
-        /* ---- 提醒／待辦（v2.12.8）：聊天說「提醒我……」就記下來，到時間用 App 現有的 triggerAlarm 推播（App 開著才會響，關掉不會，沒有後端推播就老實講） ---- */
+        /* ---- 提醒／待辦（v2.12.8）：聊天說「提醒我……」就記下來，到時間用 App 現有的 triggerAlarm 在 App 內提醒（App 開著才會響，關掉不會，沒有系統推播就老實講） ---- */
         function loadReminders() {
             try {
                 var arr = JSON.parse(lsGet(REM_KEY) || '[]');
@@ -18010,7 +17924,7 @@
             }
             return at;
         }
-        /* 到時間就響：App 現成的 triggerAlarm（禪意膠囊＋系統通知），開著聊天室也補一句話 */
+        /* 到時間就響：App 現成的 triggerAlarm（禪意膠囊＋提示音），開著聊天室也補一句話 */
         function checkReminders(nowMs) {
             var now = nowMs || Date.now();
             var list = loadReminders();

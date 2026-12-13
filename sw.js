@@ -1,4 +1,4 @@
-const CACHE_NAME = 'timecard-v71';
+const CACHE_NAME = 'timecard-v72';
 const ASSETS = [
     './',
     './index.html',
@@ -80,22 +80,6 @@ self.addEventListener('fetch', (event) => {
                 caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
                 return response;
             });
-        })
-    );
-});
-
-self.addEventListener('notificationclick', (event) => {
-    event.notification.close();
-    event.waitUntil(
-        clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-            if (clientList.length > 0) {
-                let client = clientList[0];
-                for (let i = 0; i < clientList.length; i++) {
-                    if (clientList[i].focused) client = clientList[i];
-                }
-                return client.focus();
-            }
-            return clients.openWindow('./index.html');
         })
     );
 });
