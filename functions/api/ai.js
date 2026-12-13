@@ -201,7 +201,11 @@ export function toTraditional(s) {
     .replace(/行事历/g, '行事曆').replace(/年历/g, '年曆')
     .replace(/康复/g, '康復').replace(/复健/g, '復健')
     .replace(/外卖/g, '外送').replace(/充值/g, '儲值')
-    .replace(/糊涂/g, '糊塗').replace(/年年有余/g, '年年有餘'); // v2.12.86：糊涂的涂是塗、年年有余的余是餘（姓氏余不動，只護短語）
+    .replace(/糊涂/g, '糊塗').replace(/年年有余/g, '年年有餘') // v2.12.86：糊涂的涂是塗、年年有余的余是餘（姓氏余不動，只護短語）
+    // v2.12.97：3C／家電台灣用詞（舊版印表機講成打印機、行動電源講成充電寶、螢幕講成顯示器）
+    .replace(/打印机/g, '印表機').replace(/复印机/g, '影印機').replace(/投影仪/g, '投影機')
+    .replace(/充电宝|移动电源/g, '行動電源').replace(/优盘/g, '隨身碟').replace(/显示器/g, '螢幕')
+    .replace(/机顶盒/g, '機上盒').replace(/滑鼠垫/g, '滑鼠墊').replace(/网线/g, '網路線');
   out = out.replace(SIMP_RE, (ch) => SIMP2TRAD[ch] || ch);
   // 鈕扣：纽預設轉紐（紐約／樞紐），只有鈕扣是鈕，轉完再修回
   out = out.replace(/紐扣/g, '鈕扣');
