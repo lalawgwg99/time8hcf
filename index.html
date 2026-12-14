@@ -6229,6 +6229,10 @@
                         <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">「匯出」把今天完成的工時段下載成日曆檔（ICS），可匯入手機日曆留底（要有一段完整的上下班紀錄）。</div>
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
+                        <div style="font-size:13.5px; font-weight:600; color:var(--label);">💾 資料備份與還原</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">設定裡「匯出備份檔」把打卡、設定、夥伴記憶全部打包成一個檔案，存到手機「檔案」或雲端；換手機後在新手機開 TIME 8，設定裡「從備份還原」選那個檔案，資料整包回來。</div>
+                    </div>
+                    <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">🔔 休息提醒加日曆</div>
                         <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">下班後最下方「加入休息提醒」，把滿 11 小時可再上班的時間加到 Google 日曆，或按 ICS 下載日曆檔。</div>
                     </div>
@@ -6435,7 +6439,7 @@
                     </div>
                 </div>
 
-                <div style="font-size:12px; color:var(--label-tertiary); line-height:1.6; margin-bottom:16px;">小提醒：你的打卡、待辦、筆記都存在這台手機裡，換手機或清除瀏覽器資料會不見；重要工時記得用工作階段的「匯出」留底。</div>
+                <div style="font-size:12px; color:var(--label-tertiary); line-height:1.6; margin-bottom:16px;">小提醒：你的打卡、待辦、筆記都存在這台手機裡，換手機或清除瀏覽器資料會不見；記得偶爾到設定「匯出備份檔」留一份。</div>
 
                 <button onclick="closeUserManual()" class="active-scale"
                     style="width:100%; padding:14px; border-radius:var(--radius); font-size:15px; font-weight:600; background:var(--label); color:var(--bg); border:none; cursor:pointer; box-shadow:var(--shadow-button); letter-spacing:0.04em;">返回設定</button>
@@ -6938,6 +6942,32 @@
                         <i class="fas fa-chevron-right" style="font-size:11px; color:var(--label-quaternary);"></i>
                     </div>
 
+                </div>
+
+                <!-- 資料備份與還原（v2.12.98） -->
+                <div class="section-label">資料備份與還原</div>
+                <div class="rounded-xl overflow-hidden mb-5" style="border:0.5px solid var(--separator); background:var(--card);">
+                    <div onclick="exportBackup()" style="padding:13px 16px; display:flex; align-items:center; justify-content:space-between; cursor:pointer;" class="active:opacity-70">
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <i class="fas fa-download" style="color:var(--blue); font-size:15px; width:18px; text-align:center;"></i>
+                            <div>
+                                <div style="font-size:13.5px; color:var(--label); font-weight:500;">匯出備份檔</div>
+                                <div style="font-size:11px; color:var(--label-tertiary);">打卡、設定、夥伴記憶全部打包成一個檔案</div>
+                            </div>
+                        </div>
+                        <i class="fas fa-chevron-right" style="font-size:11px; color:var(--label-quaternary);"></i>
+                    </div>
+                    <div onclick="document.getElementById('backupFileInput').click()" style="padding:13px 16px; border-top:0.5px solid var(--separator); display:flex; align-items:center; justify-content:space-between; cursor:pointer;" class="active:opacity-70">
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <i class="fas fa-upload" style="color:var(--blue); font-size:15px; width:18px; text-align:center;"></i>
+                            <div>
+                                <div style="font-size:13.5px; color:var(--label); font-weight:500;">從備份還原</div>
+                                <div style="font-size:11px; color:var(--label-tertiary);">換手機時選備份檔，資料整包回來（會覆蓋現在的）</div>
+                            </div>
+                        </div>
+                        <i class="fas fa-chevron-right" style="font-size:11px; color:var(--label-quaternary);"></i>
+                    </div>
+                    <input type="file" id="backupFileInput" accept=".json,application/json" style="display:none;" onchange="importBackupFile(this)">
                 </div>
 
                 <!-- 工時與提醒 -->
@@ -10579,6 +10609,73 @@
             document.body.removeChild(link);
             showReminder("已匯出 iCal 檔案", 'work');
             playSingleClickSound("A4");
+        }
+
+        /* ---- 資料備份與還原（v2.12.98）：資料全在 localStorage，換手機／清瀏覽器就沒了，給一包帶著走 ---- */
+        function collectBackupData() {
+            const data = {};
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k) data[k] = localStorage.getItem(k);
+            }
+            return data;
+        }
+        async function exportBackup() {
+            try {
+                const payload = {
+                    app: 'time8-backup',
+                    version: 1,
+                    exportedAt: new Date().toISOString(),
+                    data: collectBackupData()
+                };
+                const text = JSON.stringify(payload);
+                const name = 'TIME8備份_' + new Date().toISOString().slice(0, 10) + '.json';
+                const file = new File([text], name, { type: 'application/json' });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({ files: [file], title: 'TIME 8 資料備份' });
+                    showReminder('備份檔已送出，記得存到「檔案」或雲端', 'work');
+                    return;
+                }
+                const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = name;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+                showReminder('備份檔已下載', 'work');
+            } catch (e) {
+                if (e && e.name === 'AbortError') return; /* 使用者取消分享，不吵 */
+                showReminder('備份失敗，請再試一次', 'rest');
+            }
+        }
+        function importBackupFile(input) {
+            const file = input && input.files && input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function () {
+                try {
+                    const payload = JSON.parse(String(reader.result || ''));
+                    if (!payload || payload.app !== 'time8-backup' || !payload.data || typeof payload.data !== 'object') {
+                        showReminder('這不是 TIME 8 的備份檔', 'rest');
+                        return;
+                    }
+                    const keys = Object.keys(payload.data);
+                    if (!keys.length) { showReminder('備份檔是空的', 'rest'); return; }
+                    const when = payload.exportedAt ? new Date(payload.exportedAt).toLocaleString('zh-TW') : '未知時間';
+                    if (!confirm('要用 ' + when + ' 的備份還原嗎？\n現在這台手機的打卡、設定、夥伴記憶會被備份內容覆蓋。')) return;
+                    keys.forEach(k => { try { localStorage.setItem(k, String(payload.data[k])); } catch (e) {} });
+                    showReminder('還原完成，重新載入中', 'work');
+                    setTimeout(() => location.reload(), 800);
+                } catch (e) {
+                    showReminder('備份檔讀不出來，請確認檔案沒壞', 'rest');
+                } finally {
+                    input.value = '';
+                }
+            };
+            reader.onerror = function () { showReminder('備份檔讀取失敗', 'rest'); input.value = ''; };
+            reader.readAsText(file);
         }
 
         // --- 月曆同步 (iCal Sync) ---

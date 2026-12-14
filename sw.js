@@ -1,4 +1,4 @@
-const CACHE_NAME = 'timecard-v72';
+const CACHE_NAME = 'timecard-v73';
 const ASSETS = [
     './',
     './index.html',
