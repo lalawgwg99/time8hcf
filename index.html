@@ -6218,7 +6218,7 @@
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">☕ 休息與第二段</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">下班後再點「上班」就是新的一段，中間休息多久自動算；休息滿設定分鐘數（預設 20 分）會跳提醒叫你回來（今日已達標就不提醒）。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">下班後再點「上班」就是新的一段，中間休息多久自動算；休息滿設定分鐘數（預設 20 分）會跳提醒叫你回來（今日已達標就不提醒）。這是你自己設的提醒，不是勞基法§35 連續工作 4 小時至少休息 30 分鐘的法定休息，別搞混。</div>
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">✏️ 工作階段：改時間、補記、刪除</div>
@@ -6420,7 +6420,7 @@
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">⚖️ 健康與法規守護（自動）</div>
-                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">不用設定、自動守護：連續工作滿 230 分鐘提前警示（勞基法§35，避免超過 4 小時）；上班打卡若距上次下班未滿 11 小時即時警示（勞基法§34）。</div>
+                        <div style="font-size:12px; color:var(--label-secondary); margin-top:2px;">不用設定、自動守護：連續工作滿 230 分鐘提前警示（勞基法§35 是連續工作 4 小時至少休息 30 分鐘，230 分是提前 10 分鐘提醒你）；上班打卡若距上次下班未滿 11 小時即時警示（勞基法§34：輪班換班至少連續休息 11 小時，經公告與勞資會議同意的行業得為 8 小時）。</div>
                     </div>
                     <div style="padding:12px 16px; border-bottom:0.5px solid var(--separator);">
                         <div style="font-size:13.5px; font-weight:600; color:var(--label);">🎨 版面切換</div>
@@ -7059,14 +7059,14 @@
                     <div class="p-4 flex items-center justify-between" style="border-bottom:0.5px solid var(--separator);">
                         <div style="display:flex; flex-direction:column; gap:2px;">
                             <span style="font-size:14.5px; color:var(--label); font-weight:500;">230 分鐘連續工作預警</span>
-                            <span style="font-size:11.5px; color:var(--label-tertiary); line-height:1.4;">滿 230m 提前 10 分鐘警示，避免超逾 4h 上限 (勞基法§35)</span>
+                            <span style="font-size:11.5px; color:var(--label-tertiary); line-height:1.4;">連續工作 4h 依法至少休息 30 分鐘，230m 先提醒你 (勞基法§35)</span>
                         </div>
                         <span style="font-size:11px; font-weight:600; color:var(--green); background:rgba(77,122,82,0.12); padding:3px 9px; border-radius:999px; white-space:nowrap; margin-left:8px;">自動守護</span>
                     </div>
                     <div class="p-4 flex items-center justify-between">
                         <div style="display:flex; flex-direction:column; gap:2px;">
                             <span style="font-size:14.5px; color:var(--label); font-weight:500;">11 小時班次間隔守護</span>
-                            <span style="font-size:11.5px; color:var(--label-tertiary); line-height:1.4;">上班打卡若距前次下班未滿 11h 即時警示 (勞基法§34)</span>
+                            <span style="font-size:11.5px; color:var(--label-tertiary); line-height:1.4;">輪班換班依法至少連續休息 11h，未滿就打卡會警示 (勞基法§34)</span>
                         </div>
                         <span style="font-size:11px; font-weight:600; color:var(--green); background:rgba(77,122,82,0.12); padding:3px 9px; border-radius:999px; white-space:nowrap; margin-left:8px;">自動守護</span>
                     </div>
@@ -14751,7 +14751,7 @@
                                     showZenCapsuleNotification({
                                         emoji: '⏰',
                                         title: `休息間隔 ${restStr}`,
-                                        message: '未滿 11 小時（勞基法第 34 條）',
+                                        message: '未滿 11 小時，輪班換班依法應連續休息 11 小時（勞基法§34）', /* v2.12.99 */
                                         duration: 3000
                                     });
                                 }, 600);
@@ -15258,7 +15258,7 @@
                         const sessionMins = (Date.now() - lastInTime) / 60000;
                         if (sessionMins >= 240) {
                             liveHint.classList.add('status-overtime');
-                            curStatusLabel = '連續滿 4h · 建議休息 30m';
+                            curStatusLabel = '連續滿 4h · 依法至少休息 30m';
                         } else if (sessionMins >= 230) {
                             liveHint.classList.add('status-overtime');
                             curStatusLabel = '連續 230m · 準備休息';
@@ -15449,7 +15449,7 @@
                         restWarningHtml = `
                             <div style="margin-top:6px; display:inline-flex; align-items:center; gap:5px; font-size:11px; color:var(--orange); background:rgba(154,112,64,0.09); padding:2px 8px; border-radius:6px; font-weight:500;">
                                 <i class="fas fa-bed" style="font-size:9.5px;"></i>
-                                <span>距昨日下班僅 ${restStr}（建議充能滿 11h · 勞基法§34）</span>
+                                <span>距昨日下班僅 ${restStr}（輪班換班依法至少連續休息 11h · 勞基法§34）</span>
                             </div>
                         `;
                     }
