@@ -14647,11 +14647,11 @@
 
             // --- 每日首度打卡上班 · 每日一卦（錢幣卜卦）---
             if (isFirstPunchInToday) {
-                if (appSettings.dailyRitual !== false) {
-                    setTimeout(() => {
-                        openDailyDivination();
-                    }, 550);
-                }
+                const dzRitual = () => { if (appSettings.dailyRitual !== false) openDailyDivination(); };
+                setTimeout(() => {
+                    /* v2.12.104 冬至彩蛋：冬至當天先跳冬至卡，關閉後才每日一卦 */
+                    if (!(window.maybeShowDongzhi && maybeShowDongzhi(dzRitual))) dzRitual();
+                }, 550);
                 /* v2.12.16：每日第一次打卡自動定位更新天氣（非同步，不擋打卡） */
                 try { autoLocateWeatherToday(); } catch (e) {}
             }
@@ -18935,6 +18935,294 @@
         } catch (e) {}
     })();
     </script>
+
+<!-- v2.12.104 冬至彩蛋：2026-12-22 第一次刷卡跳三張冬至卡，可滑動挑一張分享 -->
+<style>
+@font-face{font-family:'DzMaShan';src:url('fonts/dz-mashan.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'DzZhiMang';src:url('fonts/dz-zhimang.woff2') format('woff2');font-display:swap}
+@font-face{font-family:'DzWenKai';src:url('fonts/dz-wenkai.woff2') format('woff2');font-display:swap}
+#dzOverlay{position:fixed;inset:0;z-index:90;background:rgba(24,20,16,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;flex-direction:column;align-items:center;justify-content:center;padding:18px 0}
+#dzOverlay.open{display:flex}
+#dzTitle{color:#FFF7EA;font-size:17px;letter-spacing:.18em;text-indent:.18em;margin-bottom:12px;font-family:"Noto Serif TC","PingFang TC",serif}
+#dzTrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;width:100%}
+#dzTrack::-webkit-scrollbar{display:none}
+.dz-slide{flex:0 0 auto;scroll-snap-align:center;margin:0 8px;border-radius:14px;overflow:hidden;box-shadow:0 18px 44px rgba(0,0,0,.45);position:relative}
+.dz-slide:first-child{margin-left:calc(50vw - var(--dzw)/2)}
+.dz-slide:last-child{margin-right:calc(50vw - var(--dzw)/2)}
+.dz-card{width:390px;height:600px;position:relative;overflow:hidden;transform-origin:top left;font-family:"Noto Serif TC","PingFang TC",serif}
+.dz-seal{display:inline-flex;align-items:center;justify-content:center;background:#B03A2E;color:#FFF7EA;border-radius:5px;font-weight:700;letter-spacing:.1em;text-align:center}
+.dz-a{background:#FBFAF6;color:#1E1B16}
+.dz-a .dz-meta{position:absolute;top:30px;left:34px;font-size:11px;letter-spacing:.22em;line-height:1.9;color:#8A8172}
+.dz-a .dz-meta b{display:block;font-size:12.5px;letter-spacing:.26em;color:#6E6656;font-weight:600}
+.dz-a .dz-vert{position:absolute;top:92px;right:10px;writing-mode:vertical-rl;font-family:'DzWenKai',serif;font-size:20px;letter-spacing:.3em;line-height:2;color:#4A4438}
+.dz-a .dz-big{font-family:'DzMaShan',serif;font-size:154px;line-height:1.14;text-align:center;margin-top:132px;padding-right:52px}
+.dz-a .dz-poem{text-align:center;font-family:'DzWenKai',serif;font-size:25px;letter-spacing:.34em;text-indent:.34em;margin-top:8px;color:#2B2118}
+.dz-a .dz-seal{position:absolute;right:52px;top:478px;width:46px;height:46px;font-size:14.5px;line-height:1.3;padding:4px}
+.dz-a .dz-scene{position:absolute;left:0;right:0;bottom:26px;text-align:center}
+.dz-b{background:linear-gradient(180deg,#DCE8EC,#C3D5DC 70%,#B7CBD4);color:#26343B}
+.dz-b .dz-big{font-family:'DzMaShan',serif;font-size:152px;line-height:1.14;text-align:right;padding-right:64px;margin-top:164px;color:#22303A}
+.dz-b .dz-wish{text-align:right;padding-right:92px;font-family:'DzWenKai',serif;font-size:27px;letter-spacing:.4em;margin-top:6px}
+.dz-b .dz-date{position:absolute;left:34px;bottom:44px;font-size:13.5px;letter-spacing:.26em;color:#5A707C;line-height:2}
+.dz-b .dz-seal{position:absolute;left:34px;bottom:118px;width:46px;height:46px;font-size:14.5px;line-height:1.3;padding:4px}
+.dz-b .dz-snow{position:absolute;inset:0;pointer-events:none}
+.dz-c{background:linear-gradient(165deg,#8E1F1F,#6E1414 60%,#5C0F0F);color:#F6E8D4}
+.dz-c .dz-side{position:absolute;top:172px;right:18px;writing-mode:vertical-rl;font-family:'DzWenKai',serif;font-size:20px;letter-spacing:.42em;color:rgba(246,232,212,.85)}
+.dz-c .dz-big{font-family:'DzZhiMang',serif;font-size:172px;line-height:1.16;text-align:center;margin-top:74px;padding:0 36px;color:#EFC978;text-shadow:0 2px 0 rgba(0,0,0,.25),0 0 36px rgba(239,201,120,.35)}
+.dz-c .dz-wish{text-align:center;font-family:'DzWenKai',serif;font-size:29px;letter-spacing:.44em;text-indent:.44em;margin-top:2px}
+.dz-c .dz-scene{position:absolute;left:0;right:0;bottom:64px;text-align:center}
+.dz-c .dz-clouds{position:absolute;left:0;right:0;bottom:0;height:56px;opacity:.5}
+.dz-c .dz-seal{position:absolute;right:44px;top:342px;width:46px;height:46px;font-size:14.5px;line-height:1.3;padding:4px;background:#F6E8D4;color:#8E1F1F}
+#dzDots{display:flex;gap:8px;margin:14px 0 4px}
+#dzDots span{width:7px;height:7px;border-radius:50%;background:rgba(255,247,234,.35)}
+#dzDots span.on{background:#FFF7EA}
+#dzBtns{display:flex;gap:12px;margin-top:12px}
+#dzShareBtn{background:#B03A2E;color:#FFF7EA;border:0;border-radius:10px;padding:13px 34px;font-size:16px;letter-spacing:.14em;text-indent:.14em;min-height:48px}
+#dzCloseBtn{background:transparent;color:#FFF7EA;border:1px solid rgba(255,247,234,.55);border-radius:10px;padding:13px 26px;font-size:16px;letter-spacing:.14em;text-indent:.14em;min-height:48px}
+</style>
+<div id="dzOverlay" role="dialog" aria-label="冬至卡片">
+  <div id="dzTitle">冬至 · 挑一張送給想念的人</div>
+  <div id="dzTrack"></div>
+  <div id="dzDots"><span class="on"></span><span></span><span></span></div>
+  <div id="dzBtns">
+    <button type="button" id="dzShareBtn">分享這張</button>
+    <button type="button" id="dzCloseBtn">收下</button>
+  </div>
+</div>
+<script>
+(function(){
+  var DZ_DATE = '2026-12-22';
+  var DZ_KEY = 'time8-dongzhi-2026-shown';
+  var bowl = '<svg width="210" viewBox="0 0 260 150">'
+    + '<path d="M34 66 Q40 128 130 130 Q220 128 226 66 Z" fill="#F4F7FA"/>'
+    + '<path d="M34 66 Q40 128 130 130 Q220 128 226 66" fill="none" stroke="#2E5A88" stroke-width="3.5"/>'
+    + '<path d="M52 92 q18 14 36 0 q18 14 36 0 q18 14 36 0 q18 14 36 0" fill="none" stroke="#2E5A88" stroke-width="2.5" opacity=".75"/>'
+    + '<circle cx="90" cy="104" r="5" fill="none" stroke="#2E5A88" stroke-width="2"/><circle cx="130" cy="110" r="5" fill="none" stroke="#2E5A88" stroke-width="2"/><circle cx="170" cy="104" r="5" fill="none" stroke="#2E5A88" stroke-width="2"/>'
+    + '<ellipse cx="130" cy="66" rx="96" ry="15" fill="#F6E8D4"/>'
+    + '<circle cx="90" cy="60" r="20" fill="#FFF7EA"/><circle cx="133" cy="54" r="22" fill="#FFFDF6"/>'
+    + '<circle cx="175" cy="61" r="19" fill="#F9C6C6"/><circle cx="112" cy="69" r="16" fill="#F9C6C6"/>'
+    + '<path d="M98 32 q5 -12 0 -22 M132 28 q5 -12 0 -22 M166 32 q5 -12 0 -22" fill="none" stroke="#8AA5B8" stroke-width="4" stroke-linecap="round"/></svg>';
+  var mountains = '<svg width="340" viewBox="0 0 340 60">'
+    + '<path d="M0 52 L52 22 L86 44 L128 14 L168 42 L214 20 L252 46 L292 26 L340 50" fill="none" stroke="#2E5A88" stroke-width="2.2" opacity=".55"/>'
+    + '<path d="M0 58 q28 -8 56 0 q28 8 56 0 q28 -8 56 0 q28 8 56 0 q28 -8 56 0 q28 8 56 0" fill="none" stroke="#2E5A88" stroke-width="2" opacity=".4"/></svg>';
+  var plumPts = [[128,96],[82,118],[205,138],[60,44],[176,88],[104,66],[150,112],[36,34]];
+  var plum = '<svg style="position:absolute;top:0;left:0" width="250" height="220" viewBox="0 0 250 220">'
+    + '<path d="M-10 30 Q80 44 128 96 Q160 130 205 138" fill="none" stroke="#3A2E28" stroke-width="7" stroke-linecap="round"/>'
+    + '<path d="M60 42 Q84 78 82 118" fill="none" stroke="#3A2E28" stroke-width="4.5" stroke-linecap="round"/>'
+    + '<path d="M118 86 Q148 96 176 88" fill="none" stroke="#3A2E28" stroke-width="4" stroke-linecap="round"/>'
+    + plumPts.map(function(p){
+        var petals = [0,72,144,216,288].map(function(a){
+          return '<ellipse cx="0" cy="-9" rx="6.5" ry="9" fill="#FFFFFF" opacity=".95" transform="rotate(' + a + ')"/>';
+        }).join('');
+        return '<g transform="translate(' + p[0] + ',' + p[1] + ')">' + petals + '<circle r="3.4" fill="#E6C87E"/></g>';
+      }).join('')
+    + '</svg>';
+  var snowDots = [];
+  for (var i = 0; i < 70; i++) snowDots.push([(i*53)%390, (i*97)%600, 1.4+(i%3), .35+(i%4)*.15]);
+  var snow = '<svg class="dz-snow" width="390" height="600" viewBox="0 0 390 600">'
+    + snowDots.map(function(d){ return '<circle cx="' + d[0] + '" cy="' + d[1] + '" r="' + d[2] + '" fill="#FFFFFF" opacity="' + d[3] + '"/>'; }).join('')
+    + '</svg>';
+  var clouds = '<svg class="dz-clouds" width="390" height="56" viewBox="0 0 390 56" preserveAspectRatio="none">'
+    + [20,90,160,230,300,365].map(function(x){
+        return '<path d="M' + x + ' 56 a26 20 0 0 1 52 0 Z" fill="none" stroke="#EFC978" stroke-width="2.4"/>'
+             + '<path d="M' + (x+12) + ' 56 a14 11 0 0 1 28 0 Z" fill="none" stroke="#EFC978" stroke-width="2"/>';
+      }).join('')
+    + '</svg>';
+  var cardsHtml = [
+    '<div class="dz-card dz-a"><div class="dz-meta"><b>WINTER SOLSTICE</b>DEC. 22 · 2026</div>'
+      + '<div class="dz-vert">天時人事日相催<br>冬至陽生春又來</div><div class="dz-big">冬至</div>'
+      + '<div class="dz-seal">冬至<br>安康</div><div class="dz-poem">一陽來復</div>'
+      + '<div class="dz-scene">' + bowl + '<div>' + mountains + '</div></div></div>',
+    '<div class="dz-card dz-b">' + snow + plum
+      + '<div class="dz-seal">冬至<br>安康</div><div class="dz-big">冬至</div>'
+      + '<div class="dz-wish">一陽來復</div><div class="dz-date">2026 · 12 · 22</div></div>',
+    '<div class="dz-card dz-c"><div class="dz-side">宜吃湯圓</div><div class="dz-big">冬至</div>'
+      + '<div class="dz-wish">一陽來復</div><div class="dz-seal">冬至<br>安康</div>'
+      + '<div class="dz-scene">' + bowl + '</div>' + clouds + '</div>'
+  ];
+  var overlay, track, dots, built = false, onCloseCb = null, current = 0;
+
+  function build(){
+    overlay = document.getElementById('dzOverlay');
+    track = document.getElementById('dzTrack');
+    dots = document.querySelectorAll('#dzDots span');
+    var w = Math.min(window.innerWidth * 0.84, 340);
+    var scale = w / 390;
+    overlay.style.setProperty('--dzw', w + 'px');
+    track.innerHTML = cardsHtml.map(function(h){
+      return '<div class="dz-slide" style="width:' + w + 'px;height:' + (600*scale) + 'px">'
+        + h.replace('class="dz-card', 'style="transform:scale(' + scale + ')" class="dz-card') + '</div>';
+    }).join('');
+    track.addEventListener('scroll', function(){
+      var idx = Math.round(track.scrollLeft / (w + 16));
+      idx = Math.max(0, Math.min(2, idx));
+      if (idx !== current){ current = idx; updateDots(); }
+    }, { passive: true });
+    document.getElementById('dzCloseBtn').addEventListener('click', closeDongzhi);
+    document.getElementById('dzShareBtn').addEventListener('click', shareDongzhi);
+    built = true;
+  }
+  function updateDots(){
+    dots.forEach(function(d, i){ d.classList.toggle('on', i === current); });
+  }
+  function openDongzhi(cb){
+    if (!built) build();
+    onCloseCb = cb || null;
+    current = 0; updateDots();
+    overlay.classList.add('open');
+    track.scrollLeft = 0;
+  }
+  function closeDongzhi(){
+    overlay.classList.remove('open');
+    var cb = onCloseCb; onCloseCb = null;
+    if (cb) setTimeout(cb, 350);
+  }
+  /* 回傳 true 表示冬至卡已跳出（關閉後才執行 cb，例如每日一卦） */
+  window.maybeShowDongzhi = function(cb){
+    try {
+      var today = (typeof getTodayKey === 'function') ? getTodayKey() : '';
+      if (today !== DZ_DATE) return false;
+      if (localStorage.getItem(DZ_KEY)) return false;
+      localStorage.setItem(DZ_KEY, '1');
+      openDongzhi(cb);
+      return true;
+    } catch (e) { return false; }
+  };
+  window.openDongzhiPreview = function(){ openDongzhi(null); };
+
+  /* ---- 分享圖：canvas 重繪選中的卡（780x1200） ---- */
+  function drawBowl(ctx, cx, cy, w){
+    var s = w / 260, x = cx - 130*s, y = cy - 75*s;
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    ctx.beginPath(); ctx.moveTo(34,66); ctx.quadraticCurveTo(40,128,130,130); ctx.quadraticCurveTo(220,128,226,66);
+    ctx.closePath(); ctx.fillStyle = '#F4F7FA'; ctx.fill();
+    ctx.strokeStyle = '#2E5A88'; ctx.lineWidth = 3.5; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(130,66,96,15,0,0,Math.PI*2); ctx.fillStyle = '#F6E8D4'; ctx.fill();
+    [[90,60,20,'#FFF7EA'],[133,54,22,'#FFFDF6'],[175,61,19,'#F9C6C6'],[112,69,16,'#F9C6C6']].forEach(function(c){
+      ctx.beginPath(); ctx.arc(c[0],c[1],c[2],0,Math.PI*2); ctx.fillStyle = c[3]; ctx.fill();
+    });
+    ctx.strokeStyle = '#8AA5B8'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    [98,132,166].forEach(function(sx){
+      ctx.beginPath(); ctx.moveTo(sx,32); ctx.quadraticCurveTo(sx+5,20,sx,10); ctx.stroke();
+    });
+    ctx.restore();
+  }
+  function drawSeal(ctx, x, y, bg, fg){
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.roundRect(x, y, 46, 46, 5); ctx.fill();
+    ctx.fillStyle = fg; ctx.font = '700 14.5px "DzWenKai", serif'; ctx.textAlign = 'center';
+    ctx.fillText('冬至', x+23, y+20); ctx.fillText('安康', x+23, y+39);
+  }
+  function vertText(ctx, text, x, y, step){
+    ctx.textAlign = 'center';
+    for (var i = 0; i < text.length; i++) ctx.fillText(text[i], x, y + i*step);
+  }
+  function spaced(ctx, text, x, y, spacing, align){
+    var widths = [], total = 0;
+    for (var i = 0; i < text.length; i++){ var wd = ctx.measureText(text[i]).width; widths.push(wd); total += wd + spacing; }
+    total -= spacing;
+    var cx = align === 'right' ? x - total : x - total/2;
+    ctx.textAlign = 'left';
+    for (var j = 0; j < text.length; j++){ ctx.fillText(text[j], cx, y); cx += widths[j] + spacing; }
+  }
+  function drawCard(idx){
+    var cv = document.createElement('canvas'); cv.width = 780; cv.height = 1200;
+    var ctx = cv.getContext('2d'); ctx.scale(2,2);
+    if (idx === 0){
+      ctx.fillStyle = '#FBFAF6'; ctx.fillRect(0,0,390,600);
+      ctx.fillStyle = '#6E6656'; ctx.font = '600 12.5px serif'; ctx.textAlign = 'left';
+      ctx.fillText('W I N T E R   S O L S T I C E', 34, 44);
+      ctx.fillStyle = '#8A8172'; ctx.font = '11px serif';
+      ctx.fillText('D E C .  2 2  ·  2 0 2 6', 34, 66);
+      ctx.fillStyle = '#4A4438'; ctx.font = '20px "DzWenKai", serif';
+      vertText(ctx, '天時人事日相催', 364, 112, 27);
+      vertText(ctx, '冬至陽生春又來', 326, 112, 27);
+      ctx.fillStyle = '#1E1B16'; ctx.font = '154px "DzMaShan", serif'; ctx.textAlign = 'center';
+      ctx.fillText('冬至', 169, 286);
+      ctx.fillStyle = '#2B2118'; ctx.font = '25px "DzWenKai", serif';
+      spaced(ctx, '一陽來復', 195, 340, 9, 'center');
+      drawBowl(ctx, 195, 448, 210);
+      ctx.strokeStyle = 'rgba(46,90,136,.55)'; ctx.lineWidth = 2.2; ctx.beginPath();
+      [[25,566],[77,536],[111,558],[153,528],[193,556],[239,534],[277,560],[317,540],[365,564]].forEach(function(p,i){
+        if (i===0) ctx.moveTo(p[0],p[1]); else ctx.lineTo(p[0],p[1]);
+      }); ctx.stroke();
+      drawSeal(ctx, 292, 478, '#B03A2E', '#FFF7EA');
+    } else if (idx === 1){
+      var g = ctx.createLinearGradient(0,0,0,600);
+      g.addColorStop(0,'#DCE8EC'); g.addColorStop(.7,'#C3D5DC'); g.addColorStop(1,'#B7CBD4');
+      ctx.fillStyle = g; ctx.fillRect(0,0,390,600);
+      snowDots.forEach(function(d){
+        ctx.beginPath(); ctx.arc(d[0],d[1],d[2],0,Math.PI*2);
+        ctx.fillStyle = 'rgba(255,255,255,' + d[3] + ')'; ctx.fill();
+      });
+      ctx.strokeStyle = '#3A2E28'; ctx.lineCap = 'round';
+      ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(-10,30);
+      ctx.quadraticCurveTo(80,44,128,96); ctx.quadraticCurveTo(160,130,205,138); ctx.stroke();
+      ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(60,42); ctx.quadraticCurveTo(84,78,82,118); ctx.stroke();
+      ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(118,86); ctx.quadraticCurveTo(148,96,176,88); ctx.stroke();
+      plumPts.forEach(function(p){
+        for (var k = 0; k < 5; k++){
+          var a = k * Math.PI*2/5 - Math.PI/2;
+          ctx.beginPath(); ctx.arc(p[0]+Math.cos(a)*8, p[1]+Math.sin(a)*8, 7, 0, Math.PI*2);
+          ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
+        }
+        ctx.beginPath(); ctx.arc(p[0],p[1],3.4,0,Math.PI*2); ctx.fillStyle = '#E6C87E'; ctx.fill();
+      });
+      ctx.fillStyle = '#22303A'; ctx.font = '152px "DzMaShan", serif'; ctx.textAlign = 'right';
+      ctx.fillText('冬至', 326, 316);
+      ctx.fillStyle = '#26343B'; ctx.font = '27px "DzWenKai", serif';
+      spaced(ctx, '一陽來復', 298, 362, 11, 'right');
+      drawSeal(ctx, 34, 436, '#B03A2E', '#FFF7EA');
+      ctx.fillStyle = '#5A707C'; ctx.font = '13.5px serif'; ctx.textAlign = 'left';
+      ctx.fillText('2 0 2 6  ·  1 2  ·  2 2', 34, 556);
+    } else {
+      var g2 = ctx.createLinearGradient(0,0,390,600);
+      g2.addColorStop(0,'#8E1F1F'); g2.addColorStop(.6,'#6E1414'); g2.addColorStop(1,'#5C0F0F');
+      ctx.fillStyle = g2; ctx.fillRect(0,0,390,600);
+      ctx.fillStyle = 'rgba(246,232,212,.85)'; ctx.font = '20px "DzWenKai", serif';
+      vertText(ctx, '宜吃湯圓', 362, 192, 29);
+      ctx.fillStyle = '#EFC978'; ctx.font = '172px "DzZhiMang", serif'; ctx.textAlign = 'center';
+      ctx.shadowColor = 'rgba(239,201,120,.35)'; ctx.shadowBlur = 36;
+      ctx.fillText('冬至', 195, 246);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#F6E8D4'; ctx.font = '29px "DzWenKai", serif';
+      spaced(ctx, '一陽來復', 195, 306, 13, 'center');
+      drawSeal(ctx, 300, 342, '#F6E8D4', '#8E1F1F');
+      drawBowl(ctx, 195, 468, 210);
+      ctx.strokeStyle = 'rgba(239,201,120,.5)'; ctx.lineWidth = 2.4;
+      [20,90,160,230,300,365].forEach(function(x){
+        ctx.beginPath(); ctx.arc(x+26, 600, 26, Math.PI, 0); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x+26, 600, 14, Math.PI, 0); ctx.stroke();
+      });
+    }
+    return cv;
+  }
+  function shareDongzhi(){
+    var btn = document.getElementById('dzShareBtn');
+    btn.disabled = true; btn.textContent = '準備中…';
+    var loads = ['154px "DzMaShan"','172px "DzZhiMang"','25px "DzWenKai"'].map(function(f){
+      return document.fonts.load(f, '冬至一陽來復').catch(function(){});
+    });
+    Promise.all(loads).then(function(){
+      drawCard(current).toBlob(function(blob){
+        btn.disabled = false; btn.textContent = '分享這張';
+        if (!blob) return;
+        var file = new File([blob], '冬至卡-2026.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })){
+          navigator.share({ files: [file], title: '冬至安康', text: '冬至到了，一陽來復，吃碗湯圓暖暖身。' }).catch(function(){});
+        } else {
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob); a.download = '冬至卡-2026.png'; a.click();
+          setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+        }
+      }, 'image/png');
+    });
+  }
+  window.__dzDrawCard = drawCard;
+  if (/[?&]dongzhi=1/.test(location.search)){
+    window.addEventListener('load', function(){ setTimeout(function(){ openDongzhi(null); }, 600); });
+  }
+})();
+</script>
 
 </body>
 
