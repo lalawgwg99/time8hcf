@@ -13902,12 +13902,10 @@
 
         function playBambooRattleSound() {
             try {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (!AudioCtx) return;
-                if (!window._muyuAudioCtx) window._muyuAudioCtx = new AudioCtx();
-                const ctx = window._muyuAudioCtx;
-                if (ctx.state === 'suspended') ctx.resume();
-
+                /* v2.12.103 同木魚聲改走共用 playback 通道（靈籤籤筒聲，靜音開關下也要有聲） */
+                const ctx = (typeof getSharedAudioCtx === 'function') ? getSharedAudioCtx() : null;
+                if (!ctx) return;
+                const schedule = () => {
                 const now = ctx.currentTime;
                 // Bamboo sticks rattling impulse sequence
                 [0, 0.08, 0.16, 0.24, 0.32, 0.42].forEach((t, i) => {
@@ -13934,6 +13932,9 @@
                     osc.start(now + t);
                     osc.stop(now + t + 0.05);
                 });
+                };
+                if (ctx.state === 'running') schedule();
+                else ctx.resume().then(schedule).catch(() => {});
             } catch (e) {}
         }
 
