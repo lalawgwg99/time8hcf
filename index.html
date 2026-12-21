@@ -11271,7 +11271,7 @@
                     } catch (err) {}
                 }
 
-                const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max&timezone=auto&forecast_days=2`;
+                const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max&timezone=auto&forecast_days=4`;
                 const res = await fetch(weatherUrl, { signal: AbortSignal.timeout(5000) });
                 if (res.ok) {
                     const data = await res.json();
@@ -11331,6 +11331,9 @@
                             sunset: sunset,
                             uvMax: uvMax,
                             hourly: hourlyList,
+                            daily3: (data.daily && Array.isArray(data.daily.time)) ? data.daily.time.slice(0, 4).map(function (dt, di) {
+                                return { date: dt, max: Math.round(data.daily.temperature_2m_max[di]), min: Math.round(data.daily.temperature_2m_min[di]), pop: (data.daily.precipitation_probability_max && data.daily.precipitation_probability_max[di] != null) ? data.daily.precipitation_probability_max[di] : null, code: data.daily.weather_code ? data.daily.weather_code[di] : null };
+                            }) : [],
                             time: Date.now()
                         };
 
@@ -17313,6 +17316,15 @@
                 if (!memories.length) return '我還沒記住任何事，打「記住：……」教我。';
                 return '我記得：\n' + memories.map(function (x, i) { return (i + 1) + '. ' + x.t; }).join('\n');
             }
+            if (/(節日|節氣|假期|放假|什麼節)/.test(text) && !/提醒/.test(text)) {
+                var fl3 = upcomingFestivals(3);
+                if (fl3.length) return fl3.map(function (f) {
+                    return (f.inDays === 0 ? '今天' : f.inDays === 1 ? '明天' : f.inDays + ' 天後') + '是' + f.name;
+                }).join('，') + '。先提醒你，別忘了安排 🙂';
+                var fl30 = upcomingFestivals(30);
+                if (fl30.length) return '未來三天沒有節日。最近的是 ' + fl30[0].inDays + ' 天後的' + fl30[0].name + '，到時候我會提前提醒你 📌';
+                return '未來三天沒有節日，安心上班吧 🙂';
+            }
             /* ---- 提醒／待辦（v2.12.8）：本地指令，不走 AI、不花額度 ---- */
             /* v2.12.86：時間講前面（「明天早上八點提醒我開會」）與「幫我設提醒……」也進本地指令（舊版只認句首「提醒我」、這兩種講法落回 AI、模型會假裝排好了其實沒排）；「提醒我嗎」是問句不排 */
             var isRemindCmd = (/^提醒我/.test(text) && !/^提醒我[嗎？?]/.test(text))
@@ -18349,6 +18361,8 @@
             if (bubbleCat === 'humor') return 'wink';
             if (bubbleCat === 'memory') return 'love';
             if (bubbleCat === 'life') return 'wink';
+            if (bubbleCat === 'festival') return 'happy';
+            if (bubbleCat === 'forecast') return 'default';
             if (d.mins >= d.target) return 'happy';
             return 'default';
         }
@@ -18420,13 +18434,13 @@
                     var w = JSON.parse(raw);
                     /* v2.12.63：超過 6 小時的 App 天氣不用（舊版不管多舊都拿來講、早安簡報可能報昨天的溫度）；太舊就往下走即時抓取 */
                     /* v2.12.68：App 天氣沒有 AQI 欄位、合併泡泡快取的 AQI（舊版 App 天氣優先時 AQI 被丟掉、早安簡報空氣差提醒不到） */
-                    if (w && typeof w.temp === 'number' && w.time && (Date.now() - w.time) <= 360 * 60000) return { temp: Math.round(w.temp), desc: w.text || '', icon: w.icon || '☀️', pop: (typeof w.popMax === 'number' ? w.popMax : 0), city: w.city || '', aqi: bwAqi, ydayTemp: ydayTemp };
+                    if (w && typeof w.temp === 'number' && w.time && (Date.now() - w.time) <= 360 * 60000) return { temp: Math.round(w.temp), desc: w.text || '', icon: w.icon || '☀️', pop: (typeof w.popMax === 'number' ? w.popMax : 0), city: w.city || '', aqi: bwAqi, ydayTemp: ydayTemp, days: (Array.isArray(w.daily3) ? w.daily3 : null) };
                 }
             } catch (e) {}
             try {
                 var bw = JSON.parse(lsGet(BUBBLE_WEATHER_KEY) || 'null');
                 if (bw && bw.at && (Date.now() - bw.at) < 30 * 60 * 1000 && bw.data && typeof bw.data.temp === 'number') {
-                    return { temp: bw.data.temp, desc: bw.data.desc || '', icon: bw.data.icon || '☀️', pop: bw.data.pop || 0, city: bw.data.city || '', aqi: (typeof bw.data.aqi === 'number' ? bw.data.aqi : null), ydayTemp: (typeof bw.ydayTemp === 'number' ? bw.ydayTemp : ydayTemp) };
+                    return { temp: bw.data.temp, desc: bw.data.desc || '', icon: bw.data.icon || '☀️', pop: bw.data.pop || 0, city: bw.data.city || '', aqi: (typeof bw.data.aqi === 'number' ? bw.data.aqi : null), ydayTemp: (typeof bw.ydayTemp === 'number' ? bw.ydayTemp : ydayTemp), days: (Array.isArray(bw.data.days) ? bw.data.days : null) };
                 }
             } catch (e) {}
             return null;
@@ -18444,7 +18458,7 @@
             fetch('/api/realtime?kind=weather&city=' + encodeURIComponent(_autoCity)).then(function (r) { return r.json(); }).then(function (j) {
                 bubbleWeatherFetching = false;
                 if (!j || !j.current || typeof j.current.temp !== 'number') return;
-                var data = { temp: Math.round(j.current.temp), desc: j.current.desc || '', icon: '☀️', pop: (j.today && typeof j.today.rainChance === 'number' ? j.today.rainChance : 0), city: j.city || '', aqi: (j.air && typeof j.air.usAqi === 'number' ? j.air.usAqi : null) }; /* v2.12.66：空氣品質也存進泡泡天氣，早安簡報空氣差時會提醒 */
+                var data = { temp: Math.round(j.current.temp), desc: j.current.desc || '', icon: '☀️', pop: (j.today && typeof j.today.rainChance === 'number' ? j.today.rainChance : 0), city: j.city || '', aqi: (j.air && typeof j.air.usAqi === 'number' ? j.air.usAqi : null), days: (Array.isArray(j.days) ? j.days.slice(0, 4).map(function (dd) { return { date: dd.date, max: Math.round(dd.max), min: Math.round(dd.min), pop: (typeof dd.rainChance === 'number' ? dd.rainChance : null), desc: dd.desc || '' }; }) : null) }; /* v2.12.66：空氣品質也存進泡泡天氣，早安簡報空氣差時會提醒 */
                 if (/雨/.test(data.desc)) data.icon = '🌧️';
                 else if (/陰|雲/.test(data.desc)) data.icon = '☁️';
                 /* 記下昨天的氣溫，才能說「比昨天冷幾度」（v2.12.12）：換日才搬，同一天不動 */
@@ -18593,6 +18607,58 @@
             if (!parts.length) return null;
             return '早安☀️' + parts.join('，') + '。';
         }
+
+        /* ---- 未來 1–3 天氣溫＋節日提醒（v2.12.106） ---- */
+        var FEST_FIXED = [[1,1,'元旦 🎆'],[2,14,'情人節 💝'],[2,28,'和平紀念日'],[3,8,'婦女節'],[4,4,'兒童節'],[4,5,'清明節'],[8,8,'父親節'],[9,28,'教師節'],[10,10,'國慶日 🇹🇼'],[10,31,'萬聖節 🎃'],[12,25,'聖誕節 🎄'],[12,31,'跨年夜 🎆']];
+        var FEST_LUNAR = { /* 農曆大節（國曆日期，2026–2028） */
+            '2026-02-16':'除夕 🧧','2026-02-17':'春節 🧧','2026-03-03':'元宵節 🏮','2026-06-19':'端午節','2026-09-25':'中秋節 🌕','2026-10-18':'重陽節',
+            '2027-02-05':'除夕 🧧','2027-02-06':'春節 🧧','2027-02-20':'元宵節 🏮','2027-06-09':'端午節','2027-09-15':'中秋節 🌕','2027-10-08':'重陽節',
+            '2028-01-25':'除夕 🧧','2028-01-26':'春節 🧧','2028-02-09':'元宵節 🏮','2028-05-28':'端午節','2028-10-03':'中秋節 🌕'
+        };
+        var FEST_TERMS = [[1,5,'小寒'],[1,20,'大寒'],[2,4,'立春'],[2,19,'雨水'],[3,5,'驚蟄'],[3,20,'春分'],[4,20,'穀雨'],[5,5,'立夏'],[5,21,'小滿'],[6,5,'芒種'],[6,21,'夏至'],[7,7,'小暑'],[7,22,'大暑'],[8,7,'立秋'],[8,23,'處暑'],[9,7,'白露'],[9,23,'秋分'],[10,8,'寒露'],[10,23,'霜降'],[11,7,'立冬'],[11,22,'小雪'],[12,7,'大雪'],[12,22,'冬至']];
+        function festOnDate(d) {
+            var key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+            if (FEST_LUNAR[key]) return FEST_LUNAR[key];
+            for (var i = 0; i < FEST_FIXED.length; i++) if (FEST_FIXED[i][0] === d.getMonth()+1 && FEST_FIXED[i][1] === d.getDate()) return FEST_FIXED[i][2];
+            if (d.getMonth() === 4 && d.getDay() === 0 && d.getDate() > 7 && d.getDate() <= 14) return '母親節 💐';
+            for (var j = 0; j < FEST_TERMS.length; j++) if (FEST_TERMS[j][0] === d.getMonth()+1 && FEST_TERMS[j][1] === d.getDate()) return FEST_TERMS[j][2] + '（節氣）';
+            return null;
+        }
+        function upcomingFestivals(withinDays) {
+            var out = [], base = new Date(); base.setHours(0,0,0,0);
+            for (var i = 0; i <= withinDays; i++) {
+                var d = new Date(base.getTime() + i * 86400000);
+                var name = festOnDate(d);
+                if (name) out.push({ inDays: i, name: name, date: d });
+            }
+            return out;
+        }
+        function festivalBubbleLine() {
+            var list = upcomingFestivals(3);
+            if (!list.length) return null;
+            var f = list[0];
+            if (f.inDays === 0) return '今天是' + f.name + '，記得跟重要的人說一聲 🙂';
+            if (f.inDays === 1) return '明天是' + f.name + '，先提醒你一聲 📌';
+            return f.inDays + ' 天後是' + f.name + '，先記在心裡 📌';
+        }
+        function forecastBubbleLine(w) {
+            if (!w || !Array.isArray(w.days) || w.days.length < 2) return null;
+            var labels = ['今天', '明天', '後天', '大後天'];
+            var parts = [];
+            for (var i = 1; i < w.days.length && i <= 3; i++) {
+                var dd = w.days[i];
+                if (!dd || typeof dd.max !== 'number') continue;
+                var p = labels[i] + ' ' + dd.min + '–' + dd.max + '°C';
+                if (typeof dd.pop === 'number' && dd.pop >= 50) p += '有雨';
+                else if (dd.max - dd.min >= 10) p += '溫差大';
+                parts.push(p);
+            }
+            if (!parts.length) return null;
+            var coldest = Math.min.apply(null, w.days.slice(1, 4).map(function (x) { return x.min; }));
+            var tail = coldest <= 14 ? '，寒流要來，外套先準備好 🧥' : coldest <= 18 ? '，早晚偏涼，記得加外套 🧥' : '';
+            return '未來三天：' + parts.join('、') + tail + ' 🌡️';
+        }
+        window.__t8Festival = { upcomingFestivals: upcomingFestivals, festivalBubbleLine: festivalBubbleLine, forecastBubbleLine: forecastBubbleLine };
         function pickBubbleCat() {
             var nowD = new Date();
             var hour = nowD.getHours();
@@ -18621,6 +18687,9 @@
             add('humor', 1.5);
             if (mems.length) add('memory', 2);
             add('life', 1.5);
+            if (w && forecastBubbleLine(w)) add('forecast', 2.5);
+            var festSoon = upcomingFestivals(3);
+            if (festSoon.length) add('festival', festSoon[0].inDays === 0 ? 8 : 5);
             var pool = cands.filter(function (c) { return c.cat !== bubbleCat; });
             if (!pool.length) pool = cands;
             if (!pool.length) return 'work';
@@ -18703,6 +18772,19 @@
                 var m = bubbleLine(mems);
                 if (m.length > 14) m = m.slice(0, 14) + '…';
                 el.textContent = '上次你說「' + m + '」，我還記得喔 🙂';
+                return;
+            }
+            if (bubbleCat === 'forecast') {
+                var fw = bubbleWeatherSync();
+                var fl = fw && forecastBubbleLine(fw);
+                if (!fl) { bubbleCat = 'work'; return renderBubble(); }
+                el.textContent = fl;
+                return;
+            }
+            if (bubbleCat === 'festival') {
+                var festLine = festivalBubbleLine();
+                if (!festLine) { bubbleCat = 'work'; return renderBubble(); }
+                el.textContent = festLine;
                 return;
             }
             if (bubbleCat === 'life') {
