@@ -890,188 +890,57 @@
             }
         }
 
-        /* 功德堂 Modal 與沉浸式木魚舞台 */
-        .muyu-stage-card {
-            position: relative;
-            width: 100%;
-            height: 220px;
-            background: var(--card);
-            border: 0.5px solid var(--separator);
-            border-radius: 20px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            overflow: hidden;
-            user-select: none;
-            -webkit-user-select: none;
-            margin-bottom: 14px;
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
-            transition: border-color 0.2s ease;
-        }
-        .muyu-stage-card:active {
-            border-color: var(--label-tertiary);
-        }
-        .muyu-stage-ambient {
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            background: radial-gradient(circle at 50% 50%, rgba(212, 182, 136, 0.16) 0%, transparent 70%);
-            transition: background 0.4s ease;
-        }
-        .muyu-woodfish-container {
-            position: relative;
-            width: 160px;
-            height: 125px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
-        .muyu-fish-interactive-bounce {
-            animation: muyuFishHit 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
-        }
-        @keyframes muyuFishHit {
-            0% { transform: scale(1); }
-            35% { transform: scale(0.91, 0.88) translateY(4px); }
-            70% { transform: scale(1.06, 1.04) translateY(-3px); }
-            100% { transform: scale(1); }
-        }
-        .muyu-fish-svg {
-            width: 100%;
-            height: 100%;
-            overflow: visible;
-        }
-        .muyu-ripple-container {
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-        }
-        .muyu-ripple {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            border: 1.5px solid rgba(212, 182, 136, 0.6);
-            transform: translate(-50%, -50%) scale(1);
-            opacity: 0.9;
-            pointer-events: none;
-            animation: muyuRippleExpand 0.75s ease-out forwards;
-        }
-        @keyframes muyuRippleExpand {
-            0% { transform: translate(-50%, -50%) scale(1); opacity: 0.9; }
-            100% { transform: translate(-50%, -50%) scale(9.5); opacity: 0; }
-        }
-        .muyu-hall-float-zone {
-            position: absolute;
-            inset: 0;
-            pointer-events: none;
-            overflow: visible;
-            z-index: 50; /* 確保浮動文字絕對在木魚與舞台最頂層 */
-        }
-        .muyu-hall-float-item {
-            position: absolute;
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
-            font-size: 16px;
-            font-weight: 700;
-            color: #A37C28;
-            background: rgba(255, 255, 255, 0.94);
-            border: 0.5px solid rgba(194, 155, 56, 0.35);
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08), 0 0 14px rgba(212, 182, 136, 0.35);
-            padding: 4px 13px;
-            border-radius: 999px;
-            white-space: nowrap;
-            letter-spacing: 0.02em;
-            pointer-events: none;
-            z-index: 60;
-            -webkit-backdrop-filter: blur(10px);
-            backdrop-filter: blur(10px);
-            animation: muyuHallFloat 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        @keyframes muyuHallFloat {
-            0% { opacity: 0; transform: translate(-50%, 12px) scale(0.65); }
-            15% { opacity: 1; transform: translate(-50%, -10px) scale(1.08); }
-            30% { opacity: 1; transform: translate(-50%, -22px) scale(1.0); }
-            75% { opacity: 1; transform: translate(-50%, -58px) scale(0.98); }
-            100% { opacity: 0; transform: translate(-50%, -85px) scale(0.9); }
-        }
-        [data-zen-theme="obsidian"] .muyu-hall-float-item {
-            background: rgba(36, 36, 40, 0.94);
-            color: #E5C365;
-            border-color: rgba(229, 195, 101, 0.4);
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), 0 0 16px rgba(229, 195, 101, 0.35);
-        }
-        .muyu-combo-banner {
-            display: flex;
-            flex-direction: column;
-            align-items: flex-end;
-            font-size: 12px;
-            font-weight: 700;
-            color: #E65100;
-            animation: comboPulse 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
-        @keyframes comboPulse {
-            0% { transform: scale(0.85); opacity: 0; }
-            100% { transform: scale(1); opacity: 1; }
-        }
-        .muyu-mode-pill {
-            padding: 4px 10px;
-            border-radius: 999px;
-            border: 0.5px solid var(--separator);
-            background: var(--fill);
-            color: var(--label-secondary);
-            font-size: 11px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-        .muyu-mode-pill.active {
-            background: var(--label);
-            color: var(--bg);
-            border-color: var(--label);
-        }
-        .muyu-skin-card {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            padding: 8px 4px;
-            border-radius: 12px;
-            border: 1px solid var(--separator);
-            background: var(--fill-secondary);
-            cursor: pointer;
-            transition: all 0.2s ease;
-            user-select: none;
-        }
-        .muyu-skin-card.active {
-            border-color: var(--label);
-            background: var(--fill);
-            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-        }
-        .muyu-skin-card.locked {
-            opacity: 0.55;
-        }
-        .muyu-bpm-btn {
-            padding: 4px 10px;
-            border-radius: 999px;
-            border: 0.5px solid var(--separator);
-            background: var(--fill);
-            color: var(--label-secondary);
-            font-size: 11px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-        .muyu-bpm-btn.active {
-            background: var(--label);
-            color: var(--bg);
-            border-color: var(--label);
-        }
-
+        /* 功德堂 A 版「靜心留白」(v2.12.101) */
+        #muyuModal { position:fixed; inset:0; z-index:60; }
+        #muyuModal .muyu2-backdrop { position:absolute; inset:0; background:rgba(0,0,0,.4); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
+        #muyuModal .muyu2-sheet { position:absolute; bottom:0; left:0; right:0; margin:0 auto; max-width:448px; max-height:94vh; overflow-y:auto; border-radius:28px 28px 0 0; background:#FAF6EE; color:#2B2118; }
+        #muyuModal .muyu2-head { display:flex; align-items:flex-start; justify-content:space-between; padding:16px 16px 0; }
+        #muyuModal .muyu2-title { font-size:28px; font-weight:800; letter-spacing:.02em; line-height:1.15; }
+        #muyuModal .muyu2-rank { font-size:14px; color:#8A7A66; margin-top:3px; }
+        #muyuModal .muyu2-close { width:44px; height:44px; border:none; background:none; color:#8A7A66; font-size:22px; cursor:pointer; flex-shrink:0; }
+        #muyuModal .muyu2-merit { display:flex; align-items:flex-end; justify-content:space-between; padding:12px 16px 0; }
+        #muyuModal .muyu2-merit-label { font-size:14px; color:#8A7A66; }
+        #muyuModal .muyu2-num { font-size:48px; font-weight:800; line-height:1.05; letter-spacing:-.02em; font-variant-numeric:tabular-nums; display:inline-block; }
+        #muyuModal .muyu2-unit { font-size:16px; font-weight:700; color:#A37C28; margin-left:6px; }
+        #muyuModal .muyu2-today { text-align:right; font-size:14px; color:#8A7A66; line-height:1.5; }
+        #muyuModal .muyu2-today b { color:#2B2118; font-size:17px; }
+        #muyuModal .muyu2-combo { color:#E65100; font-weight:800; }
+        #muyuModal .muyu2-slip { display:flex; align-items:center; gap:8px; padding:10px 16px 0; font-size:13.5px; color:#8A7A66; white-space:nowrap; }
+        #muyuModal .muyu2-dots { display:flex; gap:4px; }
+        #muyuModal .muyu2-dots i { width:8px; height:8px; border-radius:50%; border:1.5px solid #A37C28; display:block; }
+        #muyuModal .muyu2-dots i.on { background:#A37C28; }
+        #muyuModal .muyu2-slip-btn { margin-left:auto; min-height:44px; padding:0 4px; border:none; background:none; color:#A37C28; font-size:14px; font-weight:700; cursor:pointer; font-family:inherit; }
+        #muyuModal .muyu2-stage { position:relative; height:200px; margin-top:2px; cursor:pointer; user-select:none; -webkit-user-select:none; touch-action:manipulation; overflow:hidden; }
+        #muyuModal .muyu2-halo { position:absolute; left:50%; top:46%; width:300px; height:300px; transform:translate(-50%,-50%); background:radial-gradient(circle, rgba(212,182,136,.45) 0%, transparent 68%); pointer-events:none; }
+        #muyuModal .muyu2-ring { position:absolute; left:50%; top:58%; width:190px; height:64px; margin:-32px 0 0 -95px; border:2px solid #A37C28; border-radius:50%; opacity:0; pointer-events:none; }
+        #muyuModal .muyu2-fishwrap { position:absolute; left:50%; top:52%; width:224px; transform:translate(-50%,-50%); transform-origin:50% 88%; pointer-events:none; }
+        #muyuModal .muyu2-breathe { animation:muyu2Breathe 3.4s ease-in-out infinite; transform-origin:50% 88%; }
+        @keyframes muyu2Breathe { 0%,100% { transform:scale(1,1); } 50% { transform:scale(1.012,1.02) translateY(-2px); } }
+        #muyuModal .muyu2-mallet { position:absolute; right:50px; top:0; width:100px; transform-origin:88% 12%; transform:rotate(16deg); pointer-events:none; }
+        #muyuModal .muyu2-float { position:absolute; top:30%; font-size:19px; font-weight:800; color:#A37C28; white-space:nowrap; pointer-events:none; text-shadow:0 1px 0 #FAF6EE; z-index:5; }
+        #muyuModal .muyu2-particle { position:absolute; width:6px; height:6px; border-radius:50%; background:#A37C28; pointer-events:none; }
+        #muyuModal .muyu2-hint { text-align:center; font-size:14px; color:#8A7A66; padding-bottom:6px; }
+        #muyuModal .muyu2-zone { padding:4px 16px 14px; }
+        #muyuModal .muyu2-row { padding:9px 0; border-top:1px solid rgba(43,33,24,.12); }
+        #muyuModal .muyu2-row:first-child { border-top:none; }
+        #muyuModal .muyu2-rowhead { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; }
+        #muyuModal .muyu2-rowhead .t { font-size:16px; font-weight:700; }
+        #muyuModal .muyu2-rowhead .s { font-size:13px; color:#8A7A66; }
+        #muyuModal .muyu2-seg { display:flex; background:rgba(43,33,24,.07); border-radius:12px; padding:3px; gap:3px; }
+        #muyuModal .muyu2-seg button { flex:1; min-height:44px; border:none; border-radius:9px; background:transparent; color:#2B2118; font-size:15px; font-weight:600; cursor:pointer; font-family:inherit; }
+        #muyuModal .muyu2-seg button.active { background:#2B2118; color:#FAF6EE; }
+        #muyuModal .muyu2-custom { margin-top:10px; }
+        #muyuModal .muyu2-custom input { width:100%; min-height:44px; border:1px solid rgba(43,33,24,.18); border-radius:10px; background:#fff; padding:0 12px; font-size:15px; color:#2B2118; outline:none; font-family:inherit; }
+        #muyuModal .muyu2-skins { display:flex; gap:6px; }
+        #muyuModal .muyu2-skin { flex:1; min-height:58px; border:none; background:none; color:#2B2118; cursor:pointer; font-family:inherit; display:flex; flex-direction:column; align-items:center; gap:5px; padding:6px 0 2px; border-radius:12px; }
+        #muyuModal .muyu2-skin .dot { width:26px; height:26px; border-radius:50%; display:block; }
+        #muyuModal .muyu2-skin .n { font-size:12px; font-weight:600; line-height:1.2; white-space:nowrap; }
+        #muyuModal .muyu2-skin .th { font-size:11px; color:#8A7A66; }
+        #muyuModal .muyu2-skin.active { box-shadow:inset 0 0 0 2px #A37C28; }
+        #muyuModal .muyu2-skin.locked { opacity:.45; }
+        #muyuModal .muyu2-progress { height:5px; border-radius:3px; background:rgba(43,33,24,.08); overflow:hidden; margin-top:10px; }
+        #muyuModal .muyu2-progress i { display:block; height:100%; background:#A37C28; border-radius:3px; }
+        @media (prefers-reduced-motion: reduce) { #muyuModal .muyu2-breathe { animation:none; } }
 
         /* v2.12.72 每日一卦（錢幣卜卦，取代靈籤） */
         .dv-coins { display: flex; gap: 22px; justify-content: center; padding: 92px 0 6px; }
@@ -6794,111 +6663,77 @@
         </div>
     </div>
 
-    <!-- 沉浸式木魚功德堂 Modal (Apple Inset Grouped Sheet) -->
+    <!-- v2.12.101 功德堂 A 版「靜心留白」 -->
     <div id="muyuModal" class="fixed inset-0 z-50 hidden">
-        <div class="absolute inset-0 bg-black/40" style="-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)" onclick="closeMuyuModal()"></div>
-        <div class="absolute bottom-0 left-0 right-0 rounded-t-[28px] modal-enter max-w-md mx-auto" style="background:var(--bg);max-height:92vh;overflow-y:auto;">
-            <div style="padding:14px 20px 0; position:sticky; top:0; background:var(--bg); z-index:10;">
-                <div class="sheet-handle"></div>
-                <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:14px; border-bottom:0.5px solid var(--separator);">
-                    <div style="display:flex; align-items:center; gap:8px;">
-                        <span style="font-size:17px; font-weight:700; color:var(--label); letter-spacing:-0.02em;">✦ 功德堂</span>
-                        <span id="muyuRankBadge" style="font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; background:var(--fill-secondary); color:var(--label-secondary);">初入佛門 · Lv.1</span>
-                    </div>
-                    <button onclick="closeMuyuModal()" aria-label="關閉功德堂"
-                        style="width:30px; height:30px; border-radius:50%; background:var(--fill-secondary); border:none; display:flex; align-items:center; justify-content:center; color:var(--label-tertiary); cursor:pointer;">
-                        <i class="fas fa-times" style="font-size:12px;"></i>
-                    </button>
+        <div class="muyu2-backdrop" onclick="closeMuyuModal()"></div>
+        <div class="muyu2-sheet modal-enter">
+            <div class="muyu2-head">
+                <div>
+                    <div class="muyu2-title">功德堂</div>
+                    <div class="muyu2-rank" id="muyuRankBadge">初入佛門 · Lv.1</div>
                 </div>
+                <button class="muyu2-close" onclick="closeMuyuModal()" aria-label="關閉功德堂">✕</button>
             </div>
 
-            <div style="padding:16px 20px 32px;">
-                <!-- 總功德值與 Combo 連擊卡 -->
-                <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:14px; padding:0 4px;">
-                    <div>
-                        <div style="font-size:11px; font-weight:600; color:var(--label-tertiary); text-transform:uppercase; letter-spacing:0.04em; margin-bottom:2px;">累計功德值</div>
-                        <div style="display:flex; align-items:baseline; gap:6px;">
-                            <span id="muyuTotalMeritDisplay" style="font-size:28px; font-weight:800; color:var(--label); font-family:-apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif; letter-spacing:-0.03em;">0</span>
-                            <span style="font-size:13px; font-weight:600; color:#D4B688;">功德</span>
-                        </div>
+            <div class="muyu2-merit">
+                <div>
+                    <div class="muyu2-merit-label">累計功德</div>
+                    <span class="muyu2-num" id="muyuTotalMeritDisplay">0</span><span class="muyu2-unit">功德</span>
+                </div>
+                <div class="muyu2-today">今日 <b id="muyuTodayMerit">+0</b><br><span class="muyu2-combo hidden" id="muyuComboCount"></span></div>
+            </div>
+
+            <div class="muyu2-slip">
+                <span>今日靈籤</span>
+                <span class="muyu2-dots" id="muyuSlipDots"></span>
+                <span id="muyuSlipHint"></span>
+                <button type="button" id="muyuSlipBtn" class="muyu2-slip-btn hidden" onclick="closeMuyuModal(); openTodayFortune();">看靈籤</button>
+            </div>
+
+            <div class="muyu2-stage" id="muyuStageCard" onpointerdown="tapHallMuyu(event)">
+                <div class="muyu2-halo" id="muyuStageAmbient"></div>
+                <div class="muyu2-ring" id="muyuRing1"></div>
+                <div class="muyu2-ring" id="muyuRing2"></div>
+                <div class="muyu2-fishwrap" id="muyuWoodfishContainer">
+                    <div class="muyu2-breathe" id="muyuVectorFish"></div>
+                </div>
+                <svg class="muyu2-mallet" id="muyuMallet" viewBox="0 0 120 130" aria-hidden="true">
+                    <rect x="98" y="6" width="9" height="86" rx="4.5" fill="#8A5A33" transform="rotate(24 102 10)"/>
+                    <circle cx="66" cy="96" r="21" fill="#A9713F"/>
+                    <circle cx="58" cy="88" r="7" fill="#C89B6A" opacity=".85"/>
+                </svg>
+            </div>
+            <div class="muyu2-hint">點木魚，敲一下功德 +1</div>
+
+            <div class="muyu2-zone">
+                <div class="muyu2-row">
+                    <div class="muyu2-rowhead"><span class="t">敲出來的話</span><span class="s" id="muyuCurrentSampleWord"></span></div>
+                    <div class="muyu2-seg">
+                        <button type="button" onclick="setMuyuMode('work')" id="muyuModeWork">職場</button>
+                        <button type="button" onclick="setMuyuMode('heal')" id="muyuModeHeal">身心</button>
+                        <button type="button" onclick="setMuyuMode('custom')" id="muyuModeCustom">自訂</button>
                     </div>
-                    <div id="muyuComboBanner" class="muyu-combo-banner hidden">
-                        <span id="muyuComboCount">🔥 0 連擊</span>
-                        <span id="muyuComboTitle" style="font-size:10.5px; opacity:0.85;">心如止水</span>
+                    <div id="muyuCustomInputRow" class="muyu2-custom hidden">
+                        <input type="text" id="muyuCustomTextInput" maxlength="12" placeholder="輸入自訂祈福詞（如：今晚吃大餐 +1）" oninput="onMuyuCustomTextInput(event)" />
                     </div>
                 </div>
 
-                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 4px; margin-bottom:10px;">
-                    <span id="muyuSlipHint" style="font-size:12px; font-weight:600; color:#B8860B;"></span>
-                    <button type="button" id="muyuSlipBtn" class="hidden" onclick="closeMuyuModal(); openTodayFortune();" style="flex-shrink:0; padding:6px 12px; border-radius:999px; border:0.5px solid var(--separator); background:var(--card); color:var(--label); font-size:12px; font-weight:700; cursor:pointer;">看今日靈籤</button>
-                </div>
-                <!-- 大尺寸 3D 質感向量木魚敲擊舞台 -->
-                <div class="muyu-stage-card" id="muyuStageCard" onclick="tapHallMuyu(event)">
-                    <div class="muyu-stage-ambient" id="muyuStageAmbient"></div>
-                    <div class="muyu-ripple-container" id="muyuRippleContainer"></div>
-
-                    <!-- 3D 質感向量木魚 -->
-                    <div class="muyu-woodfish-container" id="muyuWoodfishContainer">
-                        <div id="muyuVectorFish" style="width:160px; height:125px;">
-                        </div>
-                    </div>
-
-                    <!-- 浮動文字生成區 (置於頂層 z-index 確保清晰浮現) -->
-                    <div class="muyu-hall-float-zone" id="muyuHallFloatZone"></div>
-
-                    <!-- 敲擊引導文字 -->
-                    <div style="margin-top:12px; font-size:12px; font-weight:500; color:var(--label-tertiary); text-align:center; pointer-events:none;">
-                        輕觸木魚積功德 · 消除今日煩惱
-                    </div>
+                <div class="muyu2-row">
+                    <div class="muyu2-rowhead"><span class="t">木魚材質</span><span class="s">聲音跟著換</span></div>
+                    <div class="muyu2-skins" id="muyuSkinGrid"></div>
+                    <div class="muyu2-progress"><i id="muyuSkinProgressBar" style="width:0%"></i></div>
+                    <div class="muyu2-rowhead" style="margin:8px 0 0"><span class="s" id="muyuSkinProgressText"></span></div>
                 </div>
 
-                <!-- 祈福願望庫切換 (職場消災 / 身心療癒 / 自訂) -->
-                <div class="rounded-xl overflow-hidden mb-4" style="border:0.5px solid var(--separator); background:var(--card);">
-                    <div style="padding:12px 14px; border-bottom:0.5px solid var(--separator); display:flex; justify-content:space-between; align-items:center;">
-                        <span style="font-size:12px; font-weight:600; color:var(--label-secondary);">✦ 祈福願望詞庫</span>
-                        <div style="display:flex; gap:4px;" id="muyuModeTabs">
-                            <button type="button" onclick="setMuyuMode('work')" class="muyu-mode-pill active" id="muyuModeWork">💼 職場</button>
-                            <button type="button" onclick="setMuyuMode('heal')" class="muyu-mode-pill" id="muyuModeHeal">🍵 身心</button>
-                            <button type="button" onclick="setMuyuMode('custom')" class="muyu-mode-pill" id="muyuModeCustom">✍️ 自訂</button>
-                        </div>
-                    </div>
-                    <div id="muyuCustomInputRow" class="hidden" style="padding:10px 14px; border-bottom:0.5px solid var(--separator); background:var(--fill-secondary);">
-                        <input type="text" id="muyuCustomTextInput" maxlength="12" placeholder="輸入自訂祈福詞（如：今晚吃大餐 +1）"
-                            style="width:100%; border:none; background:transparent; font-size:13px; color:var(--label); outline:none;" oninput="onMuyuCustomTextInput(event)" />
-                    </div>
-                    <div style="padding:10px 14px; font-size:11.5px; color:var(--label-tertiary); display:flex; justify-content:space-between;">
-                        <span>當前敲擊將浮現：</span>
-                        <span id="muyuCurrentSampleWord" style="color:var(--label); font-weight:600;">準時下班 +1 🌿</span>
+                <div class="muyu2-row">
+                    <div class="muyu2-rowhead"><span class="t">自動敲擊</span><span class="s">每分鐘敲幾下</span></div>
+                    <div class="muyu2-seg">
+                        <button type="button" onclick="setMuyuAutoSpeed(0)" id="autoBpmOff">關閉</button>
+                        <button type="button" onclick="setMuyuAutoSpeed(30)" id="autoBpm30">30</button>
+                        <button type="button" onclick="setMuyuAutoSpeed(60)" id="autoBpm60">60</button>
+                        <button type="button" onclick="setMuyuAutoSpeed(90)" id="autoBpm90">90</button>
                     </div>
                 </div>
-
-                <!-- 5 大木魚材質圖鑑與切換 -->
-                <div class="rounded-xl overflow-hidden mb-4" style="border:0.5px solid var(--separator); background:var(--card);">
-                    <div style="padding:12px 14px; border-bottom:0.5px solid var(--separator); font-size:12px; font-weight:600; color:var(--label-secondary);">
-                        ✦ 木魚材質與音色鑑賞
-                    </div>
-                    <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:6px; padding:12px 10px;" id="muyuSkinGrid">
-                    </div>
-                </div>
-
-                <!-- 自動定速 Auto 敲擊控制 -->
-                <div class="rounded-xl overflow-hidden mb-5" style="border:0.5px solid var(--separator); background:var(--card); padding:14px 16px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <div>
-                            <div style="font-size:13px; font-weight:600; color:var(--label);">定速自動敲擊（BPM）</div>
-                            <div style="font-size:11.5px; color:var(--label-tertiary); margin-top:2px;">穩定工作節奏與深呼吸放鬆</div>
-                        </div>
-                        <div style="display:flex; align-items:center; gap:6px;">
-                            <button type="button" onclick="setMuyuAutoSpeed(0)" id="autoBpmOff" class="muyu-bpm-btn active">關閉</button>
-                            <button type="button" onclick="setMuyuAutoSpeed(30)" id="autoBpm30" class="muyu-bpm-btn">30</button>
-                            <button type="button" onclick="setMuyuAutoSpeed(60)" id="autoBpm60" class="muyu-bpm-btn">60</button>
-                            <button type="button" onclick="setMuyuAutoSpeed(90)" id="autoBpm90" class="muyu-bpm-btn">90</button>
-                        </div>
-                    </div>
-                </div>
-
-                <button onclick="closeMuyuModal()" class="active-scale"
-                    style="width:100%; padding:14px; border-radius:var(--radius); font-size:15px; font-weight:600; background:var(--label); color:var(--bg); border:none; cursor:pointer; box-shadow:var(--shadow-button); letter-spacing:0.04em;">返回</button>
             </div>
         </div>
     </div>
@@ -13584,123 +13419,43 @@
             } catch (e) {}
         }
 
+        const MUYU_SKIN_COLORS = {
+            wood:    { hi:'#E3C298', mid:'#B08968', lo:'#6E4525', line:'#7F5539' },
+            jade:    { hi:'#CDEBDA', mid:'#5FA98A', lo:'#2E6B52', line:'#2E6B52' },
+            bronze:  { hi:'#EBC9A0', mid:'#B07D4F', lo:'#6E4520', line:'#6E4520' },
+            crystal: { hi:'#E9DEF8', mid:'#A98BD4', lo:'#6B4FA1', line:'#6B4FA1' },
+            gold:    { hi:'#FFF0B8', mid:'#FFC93C', lo:'#D9930D', line:'#B97A08' },
+        };
+
         function renderWoodenFishSVG(skin = 'wood') {
-            switch (skin) {
-                case 'jade':
-                    return `
-                    <svg class="muyu-fish-svg" viewBox="0 0 160 130" fill="none">
-                        <defs>
-                            <linearGradient id="jade_body" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" stop-color="#E8F8F0"/>
-                                <stop offset="25%" stop-color="#95D5B2"/>
-                                <stop offset="70%" stop-color="#40916C"/>
-                                <stop offset="100%" stop-color="#1B4332"/>
-                            </linearGradient>
-                            <linearGradient id="jade_slit" x1="0%" y1="0%" x2="0%" y2="100%">
-                                <stop offset="0%" stop-color="#081C15"/>
-                                <stop offset="100%" stop-color="#1B4332"/>
-                            </linearGradient>
-                        </defs>
-                        <ellipse cx="80" cy="74" rx="68" ry="48" fill="url(#jade_body)" filter="drop-shadow(0 10px 22px rgba(27,67,50,0.35))"/>
-                        <path d="M 28 66 C 26 44 48 30 80 30 C 112 30 134 44 132 66" stroke="#B7E4C7" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.6"/>
-                        <circle cx="48" cy="62" r="7.5" fill="#D8F3DC"/>
-                        <circle cx="48" cy="62" r="4" fill="#081C15"/>
-                        <circle cx="46.5" cy="60.5" r="1.5" fill="#FFF"/>
-                        <path d="M 64 78 Q 96 86 128 72 Q 104 94 64 78 Z" fill="url(#jade_slit)" stroke="#D8F3DC" stroke-width="1.2"/>
-                        <path d="M 124 58 C 142 54 148 76 132 88" stroke="url(#jade_body)" stroke-width="10" stroke-linecap="round" fill="none"/>
-                    </svg>`;
-                case 'bronze':
-                    return `
-                    <svg class="muyu-fish-svg" viewBox="0 0 160 130" fill="none">
-                        <defs>
-                            <linearGradient id="brz_body" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" stop-color="#FFE8D6"/>
-                                <stop offset="30%" stop-color="#DDB892"/>
-                                <stop offset="70%" stop-color="#B07D4F"/>
-                                <stop offset="100%" stop-color="#6F4E37"/>
-                            </linearGradient>
-                            <linearGradient id="brz_slit" x1="0%" y1="0%" x2="0%" y2="100%">
-                                <stop offset="0%" stop-color="#2B1810"/>
-                                <stop offset="100%" stop-color="#4A2E1B"/>
-                            </linearGradient>
-                        </defs>
-                        <ellipse cx="80" cy="74" rx="68" ry="48" fill="url(#brz_body)" filter="drop-shadow(0 10px 22px rgba(111,78,55,0.35))"/>
-                        <path d="M 32 64 C 30 46 50 32 80 32 C 110 32 128 46 128 64" stroke="#FFE8D6" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.7"/>
-                        <circle cx="48" cy="62" r="7.5" fill="#DDB892"/>
-                        <circle cx="48" cy="62" r="4" fill="#2B1810"/>
-                        <circle cx="46.5" cy="60.5" r="1.5" fill="#FFF"/>
-                        <path d="M 64 78 Q 96 86 128 72 Q 104 94 64 78 Z" fill="url(#brz_slit)" stroke="#DDB892" stroke-width="1.2"/>
-                        <path d="M 124 58 C 142 54 148 76 132 88" stroke="url(#brz_body)" stroke-width="10" stroke-linecap="round" fill="none"/>
-                    </svg>`;
-                case 'crystal':
-                    return `
-                    <svg class="muyu-fish-svg" viewBox="0 0 160 130" fill="none">
-                        <defs>
-                            <linearGradient id="crys_body" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" stop-color="#FFFFFF"/>
-                                <stop offset="30%" stop-color="#E8DCF5"/>
-                                <stop offset="70%" stop-color="#B388EB"/>
-                                <stop offset="100%" stop-color="#5E2A8C"/>
-                            </linearGradient>
-                            <linearGradient id="crys_slit" x1="0%" y1="0%" x2="0%" y2="100%">
-                                <stop offset="0%" stop-color="#240046"/>
-                                <stop offset="100%" stop-color="#3C096C"/>
-                            </linearGradient>
-                        </defs>
-                        <ellipse cx="80" cy="74" rx="68" ry="48" fill="url(#crys_body)" filter="drop-shadow(0 10px 24px rgba(94,42,140,0.4))"/>
-                        <path d="M 32 64 C 30 46 50 32 80 32 C 110 32 128 46 128 64" stroke="#FFF" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.8"/>
-                        <polygon points="48,54 55,62 48,70 41,62" fill="#FFF"/>
-                        <circle cx="48" cy="62" r="2.5" fill="#3C096C"/>
-                        <path d="M 64 78 Q 96 86 128 72 Q 104 94 64 78 Z" fill="url(#crys_slit)" stroke="#E8DCF5" stroke-width="1.4"/>
-                        <path d="M 124 58 C 142 54 148 76 132 88" stroke="url(#crys_body)" stroke-width="10" stroke-linecap="round" fill="none"/>
-                    </svg>`;
-                case 'gold':
-                    return `
-                    <svg class="muyu-fish-svg" viewBox="0 0 160 130" fill="none">
-                        <defs>
-                            <linearGradient id="gold_body" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" stop-color="#FFF9C4"/>
-                                <stop offset="35%" stop-color="#FFD54F"/>
-                                <stop offset="70%" stop-color="#FFB300"/>
-                                <stop offset="100%" stop-color="#E65100"/>
-                            </linearGradient>
-                            <linearGradient id="gold_slit" x1="0%" y1="0%" x2="0%" y2="100%">
-                                <stop offset="0%" stop-color="#3E2723"/>
-                                <stop offset="100%" stop-color="#5D4037"/>
-                            </linearGradient>
-                        </defs>
-                        <ellipse cx="80" cy="74" rx="68" ry="48" fill="url(#gold_body)" filter="drop-shadow(0 0 24px rgba(255,179,0,0.5))"/>
-                        <path d="M 32 64 C 30 46 50 32 80 32 C 110 32 128 46 128 64" stroke="#FFF" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.85"/>
-                        <circle cx="48" cy="62" r="7.5" fill="#FFF"/>
-                        <circle cx="48" cy="62" r="4" fill="#D50000"/>
-                        <path d="M 64 78 Q 96 86 128 72 Q 104 94 64 78 Z" fill="url(#gold_slit)" stroke="#FFF9C4" stroke-width="1.5"/>
-                        <path d="M 124 58 C 142 54 148 76 132 88" stroke="url(#gold_body)" stroke-width="10" stroke-linecap="round" fill="none"/>
-                    </svg>`;
-                case 'wood':
-                default:
-                    return `
-                    <svg class="muyu-fish-svg" viewBox="0 0 160 130" fill="none">
-                        <defs>
-                            <linearGradient id="wood_body" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" stop-color="#DDB892"/>
-                                <stop offset="30%" stop-color="#B08968"/>
-                                <stop offset="70%" stop-color="#7F5539"/>
-                                <stop offset="100%" stop-color="#4A2E1B"/>
-                            </linearGradient>
-                            <linearGradient id="wood_slit" x1="0%" y1="0%" x2="0%" y2="100%">
-                                <stop offset="0%" stop-color="#1A0F09"/>
-                                <stop offset="100%" stop-color="#2B1810"/>
-                            </linearGradient>
-                        </defs>
-                        <ellipse cx="80" cy="74" rx="68" ry="48" fill="url(#wood_body)" filter="drop-shadow(0 10px 20px rgba(74,46,27,0.35))"/>
-                        <path d="M 32 64 C 30 46 50 32 80 32 C 110 32 128 46 128 64" stroke="#DDB892" stroke-width="2.5" stroke-linecap="round" fill="none" opacity="0.65"/>
-                        <circle cx="48" cy="62" r="7.5" fill="#DDB892"/>
-                        <circle cx="48" cy="62" r="4" fill="#2B1810"/>
-                        <circle cx="46.5" cy="60.5" r="1.5" fill="#FFF"/>
-                        <path d="M 64 78 Q 96 86 128 72 Q 104 94 64 78 Z" fill="url(#wood_slit)" stroke="#DDB892" stroke-width="1.2"/>
-                        <path d="M 124 58 C 142 54 148 76 132 88" stroke="url(#wood_body)" stroke-width="10" stroke-linecap="round" fill="none"/>
-                    </svg>`;
-            }
+            const c = MUYU_SKIN_COLORS[skin] || MUYU_SKIN_COLORS.wood;
+            return `
+            <svg viewBox="0 0 260 200" width="224" role="img" aria-label="木魚">
+                <defs>
+                    <linearGradient id="muyu2Body" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="${c.hi}"/><stop offset=".45" stop-color="${c.mid}"/>
+                        <stop offset="1" stop-color="${c.lo}"/>
+                    </linearGradient>
+                    <linearGradient id="muyu2Cushion" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#8A3324"/><stop offset="1" stop-color="#5E2115"/>
+                    </linearGradient>
+                </defs>
+                <ellipse cx="130" cy="182" rx="96" ry="13" fill="rgba(43,33,24,.22)"/>
+                <ellipse cx="130" cy="172" rx="104" ry="20" fill="url(#muyu2Cushion)"/>
+                <ellipse cx="130" cy="166" rx="104" ry="18" fill="none" stroke="#C89B6A" stroke-width="2" stroke-dasharray="5 6" opacity=".8"/>
+                <path d="M28 140 C22 84 66 34 130 34 C194 34 238 84 232 140 C230 158 214 166 196 166 L64 166 C46 166 30 158 28 140 Z" fill="url(#muyu2Body)"/>
+                <path d="M48 128 C48 88 82 52 130 52" fill="none" stroke="${c.hi}" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+                <path d="M70 140 C72 106 98 76 134 70" fill="none" stroke="${c.line}" stroke-width="2.5" stroke-linecap="round" opacity=".5"/>
+                <path d="M196 62 C214 78 222 102 220 128" fill="none" stroke="${c.line}" stroke-width="2.5" stroke-linecap="round" opacity=".45"/>
+                <circle cx="74" cy="98" r="11" fill="${c.hi}"/>
+                <circle cx="74" cy="98" r="6" fill="#2B1810"/>
+                <circle cx="71.5" cy="95" r="2.2" fill="#FFF"/>
+                <g class="muyu2-slit" style="transform-origin:150px 128px">
+                    <path d="M100 126 Q152 140 210 116 Q192 144 142 143 Q114 142 100 126 Z" fill="#1A0F09"/>
+                    <path d="M100 126 Q152 140 210 116" fill="none" stroke="${c.hi}" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+                </g>
+                <path d="M214 84 C234 80 244 98 234 118" fill="none" stroke="${c.lo}" stroke-width="11" stroke-linecap="round"/>
+            </svg>`;
         }
 
         function spawnRingFloatingText(text) {
@@ -13713,55 +13468,82 @@
             setTimeout(() => floater.remove(), 920);
         }
 
+        let _muyuFloatLane = 0;
         function spawnHallFloatingText(text) {
-            const zone = document.getElementById('muyuHallFloatZone');
-            if (!zone) return;
+            const stage = document.getElementById('muyuStageCard');
+            if (!stage) return;
             const item = document.createElement('div');
-            item.className = 'muyu-hall-float-item';
+            item.className = 'muyu2-float';
             item.textContent = text;
-            const randomX = 50 + (Math.random() * 20 - 10);
-            const randomY = 46 + (Math.random() * 8 - 4);
-            item.style.left = `${randomX}%`;
-            item.style.top = `${randomY}%`;
-            zone.appendChild(item);
-            setTimeout(() => item.remove(), 1250);
+            item.style.left = ((_muyuFloatLane++ % 2) ? 54 : 14) + '%';
+            stage.appendChild(item);
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                item.animate([{ opacity:0 }, { opacity:1, offset:.2 }, { opacity:1, offset:.75 }, { opacity:0 }],
+                    { duration:1100, easing:'ease-out' }).onfinish = () => item.remove();
+                return;
+            }
+            item.animate(
+                [{ transform:'translateY(14px) scale(.8)', opacity:0 },
+                 { transform:'translateY(0) scale(1.06)', opacity:1, offset:.22 },
+                 { transform:'translateY(-52px) scale(1)', opacity:1, offset:.7 },
+                 { transform:'translateY(-78px) scale(.96)', opacity:0 }],
+                { duration:1250, easing:'cubic-bezier(.16,1,.3,1)' }).onfinish = () => item.remove();
         }
 
-        function triggerFishBounce() {
-            const fish = document.getElementById('muyuWoodfishContainer');
-            if (fish) {
-                fish.classList.remove('muyu-fish-interactive-bounce');
-                void fish.offsetWidth;
-                fish.classList.add('muyu-fish-interactive-bounce');
+        /* v2.12.101 敲擊動畫：槌揮下、魚身壓扁回彈、嘴縫張開、音波＋光點；減少動態全跳過 */
+        function animateMuyuHit() {
+            if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const mallet = document.getElementById('muyuMallet');
+            const fishwrap = document.getElementById('muyuWoodfishContainer');
+            const stage = document.getElementById('muyuStageCard');
+            const num = document.getElementById('muyuTotalMeritDisplay');
+            if (mallet) mallet.animate(
+                [{ transform:'rotate(16deg)', easing:'cubic-bezier(.55,0,.85,.36)' },
+                 { transform:'rotate(-40deg)', offset:.38, easing:'cubic-bezier(.16,1,.3,1)' },
+                 { transform:'rotate(20deg)', offset:.66, easing:'ease-out' },
+                 { transform:'rotate(16deg)' }],
+                { duration:360 });
+            if (fishwrap) fishwrap.animate(
+                [{ transform:'translate(-50%,-50%) scale(1,1)' },
+                 { transform:'translate(-50%,-47%) scale(1.05,.9)', offset:.3 },
+                 { transform:'translate(-50%,-53%) scale(.985,1.03)', offset:.58 },
+                 { transform:'translate(-50%,-50%) scale(1,1)' }],
+                { duration:420, easing:'cubic-bezier(.22,1,.36,1)' });
+            const slit = stage ? stage.querySelector('.muyu2-slit') : null;
+            if (slit) slit.animate(
+                [{ transform:'scaleY(1)' }, { transform:'scaleY(1.55)', offset:.3 }, { transform:'scaleY(1)' }],
+                { duration:420, easing:'ease-out' });
+            if (num) num.animate(
+                [{ transform:'scale(1)' }, { transform:'scale(1.07)', offset:.35 }, { transform:'scale(1)' }],
+                { duration:300, easing:'ease-out' });
+            ['muyuRing1', 'muyuRing2'].forEach((id, i) => {
+                const r = document.getElementById(id);
+                if (r) r.animate(
+                    [{ transform:'scale(.55)', opacity:.75 }, { transform:'scale(1.65)', opacity:0 }],
+                    { duration:720, delay:i * 110, easing:'cubic-bezier(.16,1,.3,1)' });
+            });
+            if (stage) for (let i = 0; i < 8; i++) {
+                const p = document.createElement('div');
+                p.className = 'muyu2-particle';
+                p.style.left = '50%'; p.style.top = '44%';
+                stage.appendChild(p);
+                const ang = (i / 8) * Math.PI * 2 + Math.random() * .5;
+                const dist = 74 + Math.random() * 46;
+                p.animate(
+                    [{ transform:'translate(0,0) scale(1)', opacity:.95 },
+                     { transform:`translate(${Math.cos(ang) * dist}px, ${Math.sin(ang) * dist * .62 - 26}px) scale(.3)`, opacity:0 }],
+                    { duration:640, easing:'cubic-bezier(.16,1,.3,1)' }).onfinish = () => p.remove();
             }
         }
 
-        function spawnRipple() {
-            const container = document.getElementById('muyuRippleContainer');
-            if (!container) return;
-            const ripple = document.createElement('div');
-            ripple.className = 'muyu-ripple';
-            const skin = MUYU_SKINS.find(s => s.id === _muyuState.activeSkin);
-            if (skin) ripple.style.borderColor = skin.glow || 'rgba(212, 182, 136, 0.6)';
-            container.appendChild(ripple);
-            setTimeout(() => ripple.remove(), 750);
-        }
-
         function updateMuyuComboDisplay() {
-            const banner = document.getElementById('muyuComboBanner');
-            const countEl = document.getElementById('muyuComboCount');
-            const titleEl = document.getElementById('muyuComboTitle');
-            if (!banner || !countEl || !titleEl) return;
-
+            const el = document.getElementById('muyuComboCount');
+            if (!el) return;
             if (_muyuCombo >= 3) {
-                banner.classList.remove('hidden');
-                countEl.textContent = `🔥 ${_muyuCombo} 連擊`;
-                const title = _muyuCombo >= 50 ? '佛光普照' :
-                              _muyuCombo >= 30 ? '功德無量' :
-                              _muyuCombo >= 15 ? '六根清淨' : '心如止水';
-                titleEl.textContent = title;
+                el.classList.remove('hidden');
+                el.textContent = `${_muyuCombo} 連擊`;
             } else {
-                banner.classList.add('hidden');
+                el.classList.add('hidden');
             }
         }
 
@@ -13805,8 +13587,7 @@
 
             if (isHall) {
                 spawnHallFloatingText(word);
-                triggerFishBounce();
-                spawnRipple();
+                animateMuyuHit();
                 updateMuyuComboDisplay();
                 updateMuyuModalUI();
             } else {
@@ -13858,45 +13639,56 @@
             const totalDisplay = document.getElementById('muyuTotalMeritDisplay');
             if (totalDisplay) totalDisplay.textContent = _muyuState.totalMerit.toLocaleString();
 
+            const todayEl = document.getElementById('muyuTodayMerit');
+            if (todayEl) todayEl.textContent = '+' + (_muyuState.todayMerit || 0).toLocaleString();
+
             const rank = getMuyuRank(_muyuState.totalMerit);
             const rankBadge = document.getElementById('muyuRankBadge');
-            if (rankBadge) {
-                rankBadge.textContent = rank.title;
-                rankBadge.style.color = rank.color;
-            }
+            if (rankBadge) rankBadge.textContent = rank.title;
 
             const fishEl = document.getElementById('muyuVectorFish');
-            if (fishEl) {
-                fishEl.innerHTML = renderWoodenFishSVG(_muyuState.activeSkin);
-            }
-
-            const ambient = document.getElementById('muyuStageAmbient');
-            if (ambient) {
-                const skinObj = MUYU_SKINS.find(s => s.id === _muyuState.activeSkin);
-                if (skinObj) ambient.style.background = `radial-gradient(circle at 50% 50%, ${skinObj.glow} 0%, transparent 70%)`;
-            }
+            if (fishEl) fishEl.innerHTML = renderWoodenFishSVG(_muyuState.activeSkin);
 
             const sampleWordEl = document.getElementById('muyuCurrentSampleWord');
-            if (sampleWordEl) {
-                sampleWordEl.textContent = getCurrentBlessingWord();
-            }
+            if (sampleWordEl) sampleWordEl.textContent = getCurrentBlessingWord();
 
-            // Render Skins Grid
+            ['work', 'heal', 'custom'].forEach(m => {
+                const btn = document.getElementById(`muyuMode${m.charAt(0).toUpperCase() + m.slice(1)}`);
+                if (btn) btn.classList.toggle('active', m === _muyuState.activeMode);
+            });
+            const customRow = document.getElementById('muyuCustomInputRow');
+            if (customRow) customRow.classList.toggle('hidden', _muyuState.activeMode !== 'custom');
+            const customInput = document.getElementById('muyuCustomTextInput');
+            if (customInput && document.activeElement !== customInput) customInput.value = _muyuState.customText || '';
+
+            ['Off', '30', '60', '90'].forEach(b => {
+                const btn = document.getElementById(`autoBpm${b}`);
+                if (btn) btn.classList.toggle('active', (b === 'Off' && !_muyuState.autoBpm) || parseInt(b, 10) === _muyuState.autoBpm);
+            });
+
             const grid = document.getElementById('muyuSkinGrid');
             if (grid) {
                 grid.innerHTML = MUYU_SKINS.map(skin => {
                     const isUnlocked = _muyuState.totalMerit >= skin.threshold;
                     const isActive = _muyuState.activeSkin === skin.id;
-                    return `
-                        <div class="muyu-skin-card ${isActive ? 'active' : ''} ${isUnlocked ? '' : 'locked'}"
-                            onclick="selectMuyuSkin('${skin.id}')"
-                            title="${skin.name}（${skin.desc}）">
-                            <span style="font-size:20px; line-height:1;">${isUnlocked ? skin.icon : '🔒'}</span>
-                            <span style="font-size:11px; font-weight:600; color:var(--label); white-space:nowrap;">${skin.name}</span>
-                            <span style="font-size:9.5px; color:var(--label-tertiary);">${isUnlocked ? '已解鎖' : `${skin.threshold} 功德`}</span>
-                        </div>
-                    `;
+                    const c = MUYU_SKIN_COLORS[skin.id] || MUYU_SKIN_COLORS.wood;
+                    const th = isActive ? '使用中' : (isUnlocked ? '已解鎖' : skin.threshold.toLocaleString());
+                    return `<button type="button" class="muyu2-skin ${isActive ? 'active' : ''} ${isUnlocked ? '' : 'locked'}"
+                        onclick="selectMuyuSkin('${skin.id}')" title="${skin.name}（${skin.desc}）">
+                        <span class="dot" style="background:radial-gradient(circle at 35% 30%, ${c.hi}, ${c.lo})"></span>
+                        <span class="n">${skin.name}</span><span class="th">${th}</span></button>`;
                 }).join('');
+            }
+
+            const nextSkin = MUYU_SKINS.find(sk => _muyuState.totalMerit < sk.threshold);
+            const bar = document.getElementById('muyuSkinProgressBar');
+            const ptext = document.getElementById('muyuSkinProgressText');
+            if (nextSkin) {
+                if (bar) bar.style.width = Math.min(100, Math.round(_muyuState.totalMerit / nextSkin.threshold * 100)) + '%';
+                if (ptext) ptext.textContent = `再 ${(nextSkin.threshold - _muyuState.totalMerit).toLocaleString()} 功德，解鎖${nextSkin.name}`;
+            } else {
+                if (bar) bar.style.width = '100%';
+                if (ptext) ptext.textContent = '五種材質全解鎖了';
             }
             dvUpdateSlipHint();
         }
@@ -14654,12 +14446,17 @@
         /* 靈籤改由功德觸發：每天敲木魚滿 10 下跳出，一天一次 */
         function dvUpdateSlipHint() {
             const hint = document.getElementById('muyuSlipHint'); const btn = document.getElementById('muyuSlipBtn');
+            const dots = document.getElementById('muyuSlipDots');
             if (!hint) return;
             const todayKey = getTodayKey();
             const drawn = !!localStorage.getItem('dailyFortuneSlip_' + todayKey);
             const knocks = (_muyuState && _muyuState.todayKnocks) || 0;
-            if (drawn) { hint.textContent = '🎋 今日一籤已看過'; if (btn) btn.classList.remove('hidden'); }
-            else { hint.textContent = '🎋 靜心再敲 ' + Math.max(0, 10 - knocks) + ' 下，看看今日一籤（每日一次）'; if (btn) btn.classList.add('hidden'); }
+            if (dots) {
+                const on = drawn ? 10 : Math.min(10, knocks);
+                dots.innerHTML = Array.from({ length: 10 }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('');
+            }
+            if (drawn) { hint.textContent = '已看過'; if (btn) btn.classList.remove('hidden'); }
+            else { hint.textContent = Math.min(10, knocks) + '/10，再敲 ' + Math.max(0, 10 - knocks) + ' 下'; if (btn) btn.classList.add('hidden'); }
         }
         function dvCheckSlipByKnocks() {
             dvUpdateSlipHint();
