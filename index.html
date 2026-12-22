@@ -4725,6 +4725,7 @@
     /* header */
     html[data-layout="j5"] .header-date { color: var(--j5Deep) !important; font-weight: 700; }
     html[data-layout="j5"] .header-date-btn i { color: var(--j5Field) !important; }
+    html[data-layout="j5"] #headerSubInfo { color: var(--j5Sub) !important; }
     html[data-layout="j5"] #userProfileBtn { background: var(--j5Field) !important; border: none !important; }
     #appearanceBtn { margin-left: auto; margin-right: 8px; width: 34px; height: 34px; border-radius: 50%; background: var(--fill-secondary); border: 0.5px solid var(--separator); display: flex; align-items: center; justify-content: center; color: var(--label); cursor: pointer; flex-shrink: 0; font-family: inherit; }
     html[data-layout="j5"] #appearanceBtn { background: var(--j5Field); border: none; color: #FFFFFF; }
@@ -4901,8 +4902,10 @@
         <header id="appHeader">
             <div class="header-inner">
                 <button type="button" class="header-date-btn" id="currentDateBtn" onclick="openCalendarModal()" title="點擊開啟出勤與排休日曆">
-                    <span class="header-date" id="currentDate"><script>(function(){var d=new Date(),w=['週日','週一','週二','週三','週四','週五','週六'];document.write(w[d.getDay()]+' · '+(d.getMonth()+1)+'月'+d.getDate()+'日');})();</script></span>
-                    <i class="far fa-calendar-days" style="font-size:11.5px; color:var(--label-tertiary); margin-left:3px; opacity:0.8;"></i>
+                    <span style="display:flex; flex-direction:column; align-items:flex-start; line-height:1.25;">
+                        <span style="display:inline-flex; align-items:center; gap:4px;"><span class="header-date" id="currentDate"><script>(function(){var d=new Date(),w=['週日','週一','週二','週三','週四','週五','週六'];document.write(w[d.getDay()]+' · '+(d.getMonth()+1)+'月'+d.getDate()+'日');})();</script></span><i class="far fa-calendar-days" style="font-size:11.5px; color:var(--label-tertiary); opacity:0.8;"></i></span>
+                        <span id="headerSubInfo" style="font-size:11px; font-weight:600; color:var(--label-secondary); letter-spacing:0.02em; white-space:nowrap;"></span>
+                    </span>
                 </button>
                 <button type="button" id="appearanceBtn" onclick="openAppearanceSheet()" title="外觀：版面與主題" aria-label="外觀：版面與主題" class="active-scale">
                     <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="14" width="11" height="6" rx="2"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>
@@ -11461,7 +11464,36 @@
             } catch (e) {}
         }
 
+        /* 主頁左上：節日＋重要天氣一行（v2.12.107） */
+        function updateHeaderSubInfo() {
+            var el = document.getElementById('headerSubInfo');
+            if (!el) return;
+            var parts = [];
+            try {
+                if (window.__t8Festival) {
+                    var fl = window.__t8Festival.upcomingFestivals(3);
+                    if (fl.length) parts.push(fl[0].inDays === 0 ? '今天' + fl[0].name : fl[0].inDays === 1 ? '明天' + fl[0].name : fl[0].inDays + '天後' + fl[0].name);
+                }
+            } catch (e) {}
+            var w = (typeof _weatherData !== 'undefined') ? _weatherData : null;
+            if (w && typeof w.temp === 'number') {
+                var alert = '';
+                var tmr = (Array.isArray(w.daily3) && w.daily3[1]) ? w.daily3[1] : null;
+                if (w.temp <= 14) alert = w.temp + '°C 寒流，加外套';
+                else if (w.popMax >= 60) alert = w.temp + '°C 有雨，記得帶傘';
+                else if (w.temp >= 33) alert = w.temp + '°C 高溫，多喝水';
+                else if (tmr && typeof tmr.min === 'number' && typeof w.tempMin === 'number' && (w.tempMin - tmr.min) >= 5) alert = '明天降溫到 ' + tmr.min + '°C';
+                else if (tmr && typeof tmr.pop === 'number' && tmr.pop >= 60) alert = '明天有雨，記得帶傘';
+                else if (w.temp <= 18) alert = w.temp + '°C 偏涼';
+                if (alert) parts.push(alert);
+            }
+            el.textContent = parts.join(' · ');
+            el.style.display = parts.length ? '' : 'none';
+        }
+        setInterval(updateHeaderSubInfo, 60000);
+        setTimeout(updateHeaderSubInfo, 1200); setTimeout(updateHeaderSubInfo, 3500); /* 夥伴節日表較晚載入，補刷兩次 */
         function renderWeatherBadge() {
+            updateHeaderSubInfo();
             if (!_weatherData) return;
             const iconEl = document.getElementById('weatherIcon');
             const tempEl = document.getElementById('weatherTemp');
