@@ -6,7 +6,10 @@
 // MIS 盤中價標 intraday（舊版盤中最新價被講成收盤價）。
 // v2.12.68：城市別名補鹽埕／新興／前金／大社／燕巢（高雄）、西屯／北屯／南屯（台中）、安南（台南），與 index.html 同步。
 // 只回伺服器端抓到的事實，絕不編造；上游掛了就回通用錯誤，不洩漏細節。
-// 天氣 in-memory 快取 10 分鐘；匯率快取 10 分鐘（牌價一天才變一次）；台股收盤快取 10 分鐘（收盤價一天只變一次）；新聞不快取（RSS 本身就是最新的）。
+// 天氣 in-memory 快取 10 分鐘；匯率快取 10 分鐘（牌價一天才變一次）；台股收盤快取 10 分鐘（收盤價一天只變一次）。
+// v2.12.110：新聞改快取 5 分鐘＋上游掛掉時 60 分鐘內舊聞頂著（舊版不快取、Google 10 秒逾時再串 Yahoo 10 秒，
+// 2026-12-30 實測等 16 秒回 502）；無搜尋字時 Google／Yahoo 賽跑先到先贏（Yahoo 讓 0.8 秒給 Google），
+// 逾時縮到 Google 4 秒／Yahoo 6 秒，最壞情況也比舊版快一倍以上。
 
 const RATE_LIMIT = 60; // 每 IP 每 10 分鐘最多 60 次（v2.12.3：使用者連續測試＋泡泡天氣抓取共用，放寬）
 const RATE_WINDOW_MS = 10 * 60 * 1000;
@@ -18,6 +21,10 @@ const TW_INDEX_CACHE_MS = 10 * 60 * 1000;
 const FX_BASES = ['USD', 'EUR', 'JPY', 'CNY', 'GBP', 'HKD', 'AUD', 'KRW', 'SGD', 'CAD', 'THB', 'NZD', 'CHF', 'PHP', 'VND', 'MYR', 'IDR', 'TWD'];
 const FX_KEEP = ['TWD', 'USD', 'JPY', 'EUR', 'CNY', 'GBP', 'HKD', 'AUD', 'KRW', 'SGD', 'CAD', 'THB', 'NZD', 'CHF', 'PHP', 'VND', 'MYR', 'IDR'];
 const NEWS_MAX = 8;
+const NEWS_CACHE_MS = 5 * 60 * 1000; // v2.12.110：新聞快取 5 分鐘（頭條 5 分鐘內不會差多少，換秒回）
+const NEWS_STALE_MS = 60 * 60 * 1000; // 上游全掛時，60 分鐘內的舊聞頂著回，不讓使用者看到失敗
+const NEWS_GOOGLE_TIMEOUT_MS = 4000;
+const NEWS_YAHOO_TIMEOUT_MS = 6000;
 const NEWS_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
 const YAHOO_RSS = 'https://tw.news.yahoo.com/rss';
 
@@ -75,6 +82,7 @@ const weatherCache = new Map(); // city -> { at, body }
 const fxCache = new Map(); // base -> { at, body }
 const twCache = new Map(); // symbol -> { at, body }
 let twIndexCache = null; // { at, body }，大盤只有一筆
+const newsCache = new Map(); // 搜尋字（無字為 ''）-> { at, body }，v2.12.110
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -139,27 +147,56 @@ function parseNewsRss(xml, defaultSource) {
   return items;
 }
 
-async function fetchRssText(url) {
+async function fetchRssText(url, timeoutMs) {
   const res = await fetch(url, {
     headers: { 'User-Agent': NEWS_UA, Accept: 'application/rss+xml, application/xml, text/xml' },
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs || FETCH_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error('rss upstream ' + res.status);
   return res.text();
 }
 
-// Google News 優先；Workers 出口 IP 被 Google 擋時退到 Yahoo 奇摩（只有頭條、無搜尋）
-async function fetchNews(q) {
+// v2.12.110：Google／Yahoo 賽跑＋短逾時（舊版串行 10+10 秒，Google 被擋掛住時使用者等 16 秒還失敗）
+async function fetchNewsUpstream(q) {
   const googleUrl = q
     ? 'https://news.google.com/rss/search?q=' + encodeURIComponent(q) + '&hl=zh-TW&gl=TW&ceid=TW:zh-Hant'
     : 'https://news.google.com/rss?hl=zh-TW&gl=TW&ceid=TW:zh-Hant';
+  const fromGoogle = async () => {
+    const items = parseNewsRss(await fetchRssText(googleUrl, NEWS_GOOGLE_TIMEOUT_MS), 'Google 新聞');
+    if (!items.length) throw new Error('google empty');
+    return { items, source: 'Google News', query: q || null };
+  };
+  const fromYahoo = async () => {
+    const items = parseNewsRss(await fetchRssText(YAHOO_RSS, NEWS_YAHOO_TIMEOUT_MS), 'Yahoo奇摩新聞');
+    if (!items.length) throw new Error('yahoo empty');
+    return { items, source: 'Yahoo奇摩新聞', query: null };
+  };
+  if (q) {
+    // 有搜尋字只有 Google 能搜，先給它機會，掛了才退 Yahoo 頭條（舊行為不變、只是逾時縮短）
+    try { return await fromGoogle(); } catch (e) { return fromYahoo(); }
+  }
+  // 無搜尋字：兩邊賽跑先成功先贏；Yahoo 讓 0.8 秒，Google 正常時仍優先用 Google
+  const yahooGrace = fromYahoo().then(async (r) => {
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    return r;
+  });
+  return Promise.any([fromGoogle(), yahooGrace]);
+}
+
+// v2.12.110：快取 5 分鐘秒回；上游全掛時 60 分鐘內舊聞頂著（fetchedAt 標原始抓取時間，不假裝最新）
+export async function fetchNews(q) {
+  const key = q || '';
+  const cached = newsCache.get(key);
+  if (cached && Date.now() - cached.at < NEWS_CACHE_MS) return cached.body;
   try {
-    const items = parseNewsRss(await fetchRssText(googleUrl), 'Google 新聞');
-    if (items.length) return { items, source: 'Google News', query: q || null };
-  } catch (e) { /* 掉到備援 */ }
-  const items = parseNewsRss(await fetchRssText(YAHOO_RSS), 'Yahoo奇摩新聞');
-  if (!items.length) throw new Error('yahoo empty');
-  return { items, source: 'Yahoo奇摩新聞', query: null };
+    const result = await fetchNewsUpstream(q);
+    const body = { ...result, fetchedAt: new Date().toISOString() };
+    newsCache.set(key, { at: Date.now(), body });
+    return body;
+  } catch (e) {
+    if (cached && Date.now() - cached.at < NEWS_STALE_MS) return cached.body;
+    throw e;
+  }
 }
 
 function wmoDesc(code) {
@@ -518,8 +555,8 @@ export async function onRequestGet(context) {
   try {
     if (kind === 'news') {
       const q = (url.searchParams.get('q') || '').trim().slice(0, 30);
-      const { items, source, query } = await fetchNews(q || null);
-      return json({ kind: 'news', query, source, fetchedAt: new Date().toISOString(), items });
+      const { items, source, query, fetchedAt } = await fetchNews(q || null);
+      return json({ kind: 'news', query, source, fetchedAt, items });
     }
     if (kind === 'fx') {
       const base = (url.searchParams.get('base') || 'USD').trim().toUpperCase();
