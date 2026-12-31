@@ -4980,6 +4980,15 @@ gtag('config', 'G-P8E5J2V0FJ', { anonymize_ip: true });
                         </button>
                     </div>
 
+                    <!-- 提醒列：MyData 外洩查詢入口（熱度過了整塊移除） -->
+                    <div id="leakEntry" style="display:flex; align-items:center; gap:8px; margin-top:14px; padding:11px 2px; border-top:1px solid #E3EBE4; border-bottom:1px solid #E3EBE4;">
+                        <span style="width:8px; height:8px; border-radius:50%; background:#C0392B; flex:none;"></span>
+                        <a href="https://taicalc.com/tools/id-leak-checklist" target="_blank" rel="noopener" style="flex:1; min-width:0; color:#263F39; font-size:14px; text-decoration:none;">MyData 外洩 <b>45.8 萬戶</b>，查有沒有中</a>
+                        <a href="https://taicalc.com/tools/id-leak-checklist" target="_blank" rel="noopener" style="flex:none; color:#2F7D44; font-weight:700; font-size:14px; text-decoration:none; white-space:nowrap;">去查 →</a>
+                        <button type="button" aria-label="關閉提醒" onclick="localStorage.setItem('time8-leak-entry-dismissed','1');document.getElementById('leakEntry').remove();" style="flex:none; background:none; border:none; color:#A9BFAF; font-size:15px; padding:4px 2px; cursor:pointer;">✕</button>
+                    </div>
+                    <script>if(localStorage.getItem('time8-leak-entry-dismissed')){var _le=document.getElementById('leakEntry');if(_le)_le.remove();}</script>
+
                     <!-- ================= 風格 1 (預設保留)：經典鎏金遠山 · 雙圈鐘擺 · 12 格刻度 ================= -->
                     <div id="heroStyleClassic" class="hero-style-classic-wrap">
                         <div class="ring-container" id="ringContainer" onclick="toggleRingMode()" title="點擊切換累計/剩餘工時">
