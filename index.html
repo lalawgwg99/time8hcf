@@ -11883,23 +11883,7 @@ gtag('config', 'G-P8E5J2V0FJ', { anonymize_ip: true });
 
             function spawnCollisionEffect(x, y, ledge) {
                 if (activeFx === 'cold' || activeFx === 'frost') {
-                    // 雪花落在卡片頂緣緩慢堆積為細緻冰霜微粒
-                    if (beads.length < 44 && Math.random() < 0.65) {
-                        beads.push({
-                            x: x,
-                            y: y - 0.5,
-                            vx: 0,
-                            vy: 0,
-                            r: 1.5 + Math.random() * 1.1,
-                            alpha: 0.68,
-                            falling: false,
-                            isFrost: true,
-                            life: 0,
-                            maxLife: 160 + Math.floor(Math.random() * 120),
-                            ledgeLeft: ledge.left,
-                            ledgeRight: ledge.right
-                        });
-                    }
+                    // 純飄雪（v2.12.115）：雪不堆積、不凝霜，螢幕不結冰層
                     return;
                 }
 
@@ -12096,20 +12080,6 @@ gtag('config', 'G-P8E5J2V0FJ', { anonymize_ip: true });
                 ctx.clearRect(0, 0, width, height);
                 const palette = getThemeColors();
 
-                // 🌫️ 霜霧（18 度以下）：上下緣冷霧漸層
-                if (activeFx === 'frost') {
-                    const fogTop = ctx.createLinearGradient(0, 0, 0, height * 0.34);
-                    fogTop.addColorStop(0, `rgba(${palette.snow}, 0.30)`);
-                    fogTop.addColorStop(1, `rgba(${palette.snow}, 0)`);
-                    ctx.fillStyle = fogTop;
-                    ctx.fillRect(0, 0, width, height * 0.34);
-                    const fogBot = ctx.createLinearGradient(0, height * 0.72, 0, height);
-                    fogBot.addColorStop(0, `rgba(${palette.snow}, 0)`);
-                    fogBot.addColorStop(1, `rgba(${palette.snow}, 0.24)`);
-                    ctx.fillStyle = fogBot;
-                    ctx.fillRect(0, height * 0.72, width, height * 0.28);
-                }
-
                 // ☀️ 晴陽模式
                 if (activeFx === 'sunny') {
                     renderSunnyScene(now, palette);
@@ -12282,7 +12252,7 @@ gtag('config', 'G-P8E5J2V0FJ', { anonymize_ip: true });
                 thunder: '⛈️ 雷雨 · 雲層遠景微閃與傾盆水花',
                 typhoon: '🌀 颱風 · 強風斜雨與卡片水珠疾滑',
                 sunny: '☀️ 晴陽 · 晨曦暖金光束與金邊折射',
-                cold: '❄️ 寒流 · 景深飄雪與卡片頂緣凝霜',
+                cold: '❄️ 寒流 · 純飄雪',
                 frost: '🌫️ 霜霧 · 冷霧漫過與細雪微粒（18 度以下）',
                 off: '目前天氣舒適 · 保持純淨留白'
             };
