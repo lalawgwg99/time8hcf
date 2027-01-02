@@ -11715,12 +11715,9 @@ gtag('config', 'G-P8E5J2V0FJ', { anonymize_ip: true });
                 if (RAIN_WMO_CODES.has(code) || precip > 0 || pop >= 65) {
                     return 'rain';
                 }
-                // 4. 寒流兩段式（v2.12.105）：14 度以下下雪、18 度以下霜霧
-                if (SNOW_WMO_CODES.has(code) || (!isNaN(temp) && temp <= 14) || (!isNaN(apparent) && apparent <= 13)) {
+                // 4. 寒流直接飄雪（v2.12.114）：18 度以下就下雪，不再分霜霧
+                if (SNOW_WMO_CODES.has(code) || (!isNaN(temp) && temp <= 18) || (!isNaN(apparent) && apparent <= 17)) {
                     return 'cold';
-                }
-                if ((!isNaN(temp) && temp <= 18) || (!isNaN(apparent) && apparent <= 17)) {
-                    return 'frost';
                 }
                 // 5. 大太陽 / 晴朗高溫
                 if ([0, 1].includes(code) && (uv >= 6 || (!isNaN(temp) && temp >= 30))) {
